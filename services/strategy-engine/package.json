@@ -1,0 +1,23 @@
+{
+  "name": "@oscp/strategy-engine",
+  "version": "1.0.0",
+  "description": "OpenClaw Strategy Engine — orchestration, reasoning, and intelligence visualization",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test:e2e": "ts-node --transpile-only src/tests/e2e/workflow.test.ts"
+  },
+  "dependencies": {
+    "bullmq": "^5.1.1",
+    "fastify": "^4.26.2",
+    "ioredis": "^5.3.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.5",
+    "ts-node": "^10.9.2",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.3.3"
+  }
+}
