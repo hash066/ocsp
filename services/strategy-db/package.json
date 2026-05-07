@@ -1,0 +1,9 @@
+{
+  "name": "@oscp/strategy-db",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Deferred — tactic corpus (owners H+I)",
+  "scripts": {
+    "build": "echo \"deferred\""
+  }
+}

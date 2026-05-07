@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Canonical person (post entity-resolution).
+model Person {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String?
+  headline  String?
+  linkedInUrl String?
+  email     String?
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  edgesFrom RelationshipEdge[] @relation("FromPerson")
+  edgesTo   RelationshipEdge[] @relation("ToPerson")
+}
+
+/// Relationship with provenance / evidence (OpenClaw-enforced metadata).
+model RelationshipEdge {
+  id          String   @id @default(cuid())
+  userId      String
+  fromId      String
+  toId        String
+  kind        String
+  confidence  Float    @default(1)
+  provenance  Json     @default("[]")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  fromPerson Person @relation("FromPerson", fields: [fromId], references: [id], onDelete: Cascade)
+  toPerson   Person @relation("ToPerson", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([fromId, toId])
+}
+
+/// User intent: normalized text + optional embedding for retrieval / matching.
+model Intent {
+  id          String   @id @default(cuid())
+  userId      String
+  rawText     String
+  tags        String[] @default([])
+  summaryMd   String?
+  /// Number[] embedding (migrate column to `vector(1536)` in Postgres when scaling similarity search).
+  embedding   Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+}
+
+/// Raw HTML/text snapshot for audit and re-extraction.
+model RawSnapshot {
+  id        String   @id @default(cuid())
+  url       String
+  source    String
+  contentHash String
+  body      String   @db.Text
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  @@unique([url, contentHash])
+  @@index([url])
+}
+
+/// Structured extraction from crawl with confidence + provenance (per architecture diagram).
+model ExtractionArtifact {
+  id             String   @id @default(cuid())
+  snapshotId     String?
+  sourceUrl      String
+  schemaName     String
+  payload        Json
+  confidence     Float
+  provenance     Json     @default("[]")
+  method         String
+  createdAt      DateTime @default(now())
+
+  opportunity Opportunity?
+}
+
+/// Opportunity row stored in Postgres + pgvector for dedupe / matching.
+model Opportunity {
+  id            String   @id @default(cuid())
+  userId        String?
+  title         String
+  url           String
+  canonicalOrg  String?
+  canonicalPersonId String?
+  summary       String?  @db.Text
+  /// Number[] embedding (same note as Intent.embedding — pgvector recommended at scale).
+  embedding     Json?
+  metadata      Json     @default("{}")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  extractionId  String?  @unique
+  extraction    ExtractionArtifact? @relation(fields: [extractionId], references: [id])
+
+  outreachAttempts OutreachAttempt[]
+
+  @@index([userId])
+  @@index([url])
+}
+
+/// Dispatch log (feeds tracking / experiments without touching msg-gen).
+model OutreachAttempt {
+  id             String   @id @default(cuid())
+  userId         String
+  opportunityId  String?
+  channel        String
+  status         String   @default("queued")
+  payload        Json     @default("{}")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  opportunity Opportunity? @relation(fields: [opportunityId], references: [id])
+
+  @@index([userId])
+  @@index([opportunityId])
+}

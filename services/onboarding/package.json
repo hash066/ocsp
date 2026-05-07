@@ -1,0 +1,9 @@
+{
+  "name": "@oscp/onboarding",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Deferred — landing + intake (owner N)",
+  "scripts": {
+    "build": "echo \"deferred\""
+  }
+}
