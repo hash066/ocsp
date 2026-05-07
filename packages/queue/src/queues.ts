@@ -1,6 +1,6 @@
 /**
  * Queue names shared across services (see repo-structure.md).
- * Uppercase keys match upstream main; camelCase keys are used by opportunity pipeline code.
+ * Uppercase keys match cross-service events; camelCase keys are used by opportunity pipeline code.
  */
 export const QUEUES = {
   INTENT_CREATED: "intent.created",
