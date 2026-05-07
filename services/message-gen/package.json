@@ -1,9 +1,0 @@
-{
-  "name": "@oscp/message-gen",
-  "version": "0.0.0",
-  "private": true,
-  "description": "Deferred — draft generation (owner H)",
-  "scripts": {
-    "build": "echo \"deferred\""
-  }
-}
