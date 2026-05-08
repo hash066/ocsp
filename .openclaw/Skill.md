@@ -1,31 +1,44 @@
-# Skill: YouGet Outreach Generation
+# OpenClaw Skills — YouGet Networking Agent
 
-## Overview
-This skill defines the operational logic for the OpenClaw Opportunity Platform's `message-gen` subagent. It dictates how the AI interprets target context and generates highly specific, human-sounding outreach.
+> This workspace provides 5 skills that turn OpenClaw into a professional networking agent.
 
-## Triggers
-- Event: `job.plan.created`
-- Intent match: `User requests direct message draft for a specific target`
+## Skills Index
 
-## Execution Logic
+| Skill | Description | Endpoint |
+|---|---|---|
+| [`youget-recon`](./skills/youget-recon/SKILL.md) | Identity graph recon before outreach | `GET :3020/connections/people` |
+| [`youget-strategy`](./skills/youget-strategy/SKILL.md) | Strategy selection + personality classification | `POST :3030/api/v1/strategy/plan` |
+| [`youget-draft`](./skills/youget-draft/SKILL.md) | Anti-AI message generation | `POST :3011/v1/drafts/generate` |
+| [`youget-dispatch`](./skills/youget-dispatch/SKILL.md) | Multi-channel delivery (LinkedIn/Email/WhatsApp) | `POST :3050/dispatch/send` |
+| [`youget-opportunities`](./skills/youget-opportunities/SKILL.md) | Lead discovery + opportunity pipeline | `GET :3010/api/v1/opportunities` |
 
-1. **Context Ingestion:**
-   - Consume target profile links (LinkedIn, GitHub).
-   - Retrieve user's "Proof of Work" from the local Memory vector store.
-   - Analyze target's recent posts/activity.
+## Typical Flow
 
-2. **Strategy Selection:**
-   - **Direct/Hustler:** For startup founders (short, punchy, value-first).
-   - **Technical/Builder:** For engineering leads (focus on specific tech stack, architecture, or recent repos).
-   - **Indirect/Collaborative:** For peers (focus on shared problems, e.g., scaling bottlenecks).
+```
+User: "Find opportunities at Onfinance"
+  → youget-opportunities (discovers leads)
 
-3. **Drafting Constraints (Strict):**
-   - **NO BUZZWORDS:** Absolutely no use of "delve", "tapestry", "leverage", "unlock".
-   - **NO EMOJIS:** Maintain a professional, peer-to-peer tone.
-   - **FORMATTING:** No em-dashes (`—`). Use standard hyphens or commas.
+User: "Run a recon on Onfinance"
+  → youget-recon (scans identity graph for connections)
 
-## Output
-Emits event `job.draft.ready` containing:
-- `strategy_used`: (string)
-- `draft_text`: (string)
-- `confidence_score`: (float)
+User: "Reach out to the CTO via alumni"
+  → youget-strategy (selects Indirect Alumni Trail, confidence 0.87)
+
+User: "Draft the message"
+  → youget-draft (generates anti-AI human-sounding message)
+
+User: "Send it"
+  → youget-dispatch (delivers via LinkedIn DM)
+```
+
+## Architecture
+
+```
+OpenClaw Gateway (port 3000)
+  ↓ (routes user intent to skill)
+YouGet Skills (SKILL.md files)
+  ↓ (HTTP calls to local services)
+YouGet Microservices (ports 3010-3080)
+  ↓ (BullMQ + Redis + PostgreSQL)
+Multi-Channel Dispatch
+```

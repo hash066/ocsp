@@ -7,11 +7,12 @@ dotenv.config();
 
 const fastify = Fastify({ logger: true });
 
+const port = Number(process.env.PORT ?? 3011);
+
+fastify.get('/health', async () => ({ status: 'ok', service: 'message-gen', port, timestamp: new Date().toISOString() }));
 fastify.register(draftRoutes, { prefix: "/v1" });
 
 startGenerateWorker();
-
-const port = Number(process.env.PORT ?? 3011);
 
 const start = async () => {
   try {

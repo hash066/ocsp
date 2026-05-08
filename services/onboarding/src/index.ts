@@ -185,6 +185,7 @@ async function main() {
   const connectionsQueue = new Queue(QUEUES.connectionsImport, { connection });
 
   const app = Fastify({ logger: true });
+  app.get('/health', async () => ({ status: 'ok', service: 'onboarding', port: Number(process.env.PORT ?? 3060), timestamp: new Date().toISOString() }));
   // LinkedIn exports can be large; allow bigger uploads in dev.
   await app.register(multipart, { limits: { fileSize: 80 * 1024 * 1024 } });
   await registerOAuthRoutes(app);

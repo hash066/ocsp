@@ -17,10 +17,11 @@ async function main() {
   const pipelineQueue = new Queue(QUEUES.opportunityPipeline, { connection });
   const matchedQueue = new Queue(QUEUES.OPPORTUNITY_MATCHED, { connection });
 
+  const port = Number(process.env.PORT ?? 3010);
   const app = Fastify({ logger: true });
+  app.get('/health', async () => ({ status: 'ok', service: 'opportunity', port, timestamp: new Date().toISOString() }));
   await registerOpportunityRoutes(app, pipelineQueue, matchedQueue);
 
-  const port = Number(process.env.PORT ?? 3010);
   await app.listen({ port, host: "0.0.0.0" });
   app.log.info(`opportunity API listening on ${port}`);
 }

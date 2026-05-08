@@ -43,12 +43,51 @@ The result: outreach that feels like it came from a thoughtful peer who did thei
 
 ---
 
+## 🦞 OpenClaw Integration
+
+YouGet runs as a **skill suite for OpenClaw**. The OpenClaw gateway acts as the control plane and user-facing interface (via Telegram, Discord, CLI, or any supported channel). YouGet's microservices are the HTTP tool backends that OpenClaw invokes.
+
+```
+User (Telegram / CLI / Discord)
+  → OpenClaw Gateway (port 3000)
+    → Matches intent to YouGet skill
+      → HTTP call to local microservice (ports 3010-3080)
+        → Response flows back through OpenClaw to user
+```
+
+### Skills Provided
+
+| Skill | Trigger | Endpoint | Purpose |
+|---|---|---|---|
+| `youget-recon` | "look up / scan / research" | `GET :3020/connections/people` | Identity graph recon |
+| `youget-strategy` | "reach out / contact / pitch" | `POST :3030/api/v1/strategy/plan` | Strategy selection |
+| `youget-draft` | "draft / write / compose" | `POST :3011/v1/drafts/generate` | Anti-AI message generation |
+| `youget-dispatch` | "send / dispatch / ship" | `POST :3050/dispatch/send` | Multi-channel delivery |
+| `youget-opportunities` | "find / show opportunities" | `GET :3010/api/v1/opportunities` | Lead discovery |
+
+### Memory Architecture
+
+| Layer | Technology | Scope |
+|---|---|---|
+| **OpenClaw Memory** | OpenClaw native (session + long-term) | User preferences, conversation history, proactive scheduling |
+| **YouGet Short-Term** | Redis + BullMQ queue payloads | Active strategy trace, in-flight drafts, current target context |
+| **YouGet Long-Term** | PostgreSQL + pgvector | User identity graph, connection database, outreach history, semantic embeddings |
+
+> Full skill definitions: [`.openclaw/skills/`](./.openclaw/skills/) | Proactive behavior: [`.openclaw/HEARTBEAT.md`](./.openclaw/HEARTBEAT.md)
+
+---
+
 ## 🏗️ Architecture
 
-OpenClaw is a fully decoupled **pnpm monorepo** with 10 specialized microservices, connected by BullMQ job queues over Redis, with PostgreSQL (pgvector) as the persistent data layer.
+YouGet is a fully decoupled **pnpm monorepo** with 10 specialized microservices, connected by BullMQ job queues over Redis, with PostgreSQL (pgvector) as the persistent data layer. The OpenClaw gateway on port 3000 acts as the orchestration layer.
 
 ```mermaid
 graph TB
+    subgraph OpenClaw["OpenClaw Runtime (Port 3000)"]
+        GW["Gateway + Skills Router"]
+        TG["Telegram"] & DC["Discord"] & CLI["CLI Chat"]
+    end
+
     subgraph Client
         UI["YouGet Dashboard<br/>(Port 3060)"]
     end
@@ -77,6 +116,12 @@ graph TB
         CS["Connections Service<br/>(Port 3020)"]
     end
 
+    TG & DC & CLI --> GW
+    GW -->|youget-recon| CS
+    GW -->|youget-strategy| SE
+    GW -->|youget-draft| MG
+    GW -->|youget-dispatch| MD
+    GW -->|youget-opportunities| OP
     UI --> OB
     OB --> LP & GH & RE
     OB -->|intent.created| RD
@@ -95,6 +140,7 @@ graph TB
 
 | Service | Port | Responsibility |
 |---|---|---|
+| **OpenClaw Gateway** | **3000** | Control plane, skill routing, channel integration (Telegram/Discord/CLI) |
 | **Onboarding** | 3060 | User intake, LinkedIn ZIP parsing, resume extraction, GitHub enrichment |
 | **Opportunity** | 3010 | Lead discovery, opportunity scraping, strategy trigger |
 | **Connections** | 3020 | LinkedIn graph storage, alumni cluster queries |
@@ -178,9 +224,10 @@ The **[Strategic Cookbook](./cookbook/)** contains 28 files across 6 categories 
 ## 💻 Setup & Run
 
 ### Prerequisites
-- **Node.js** v18+
+- **Node.js** v22+ (required by OpenClaw)
 - **pnpm** (`npm install -g pnpm`)
 - **Docker Desktop** (for PostgreSQL + Redis)
+- **OpenClaw CLI** (`npm install -g openclaw@latest`)
 
 ### 1. Start Infrastructure
 ```powershell
@@ -195,7 +242,7 @@ pnpm install
 ### 3. Environment Configuration
 ```powershell
 cp .env.example .env
-# Edit .env with your API keys (OpenAI, Gmail OAuth, etc.)
+# Edit .env with your API keys (Anthropic, OpenAI, Gmail OAuth, etc.)
 ```
 
 ### 4. Database Setup
@@ -205,16 +252,29 @@ pnpm db:migrate
 pnpm db:seed        # Optional: seed with sample data
 ```
 
-### 5. Run the Full Stack
+### 5. Run YouGet Services
 ```powershell
 pnpm run dev:stack-ui
 ```
-This starts all 10 services concurrently. Open **http://localhost:3060** to access the dashboard.
+This starts all 10 microservices concurrently (ports 3010-3080).
 
-### 6. Quick Test
+### 6. Start the OpenClaw Gateway
+In a **separate terminal**:
 ```powershell
-# Run end-to-end workflow test
-pnpm run demo:instructions
+openclaw gateway --port 3000
+```
+
+### 7. Verify
+```powershell
+openclaw status          # Should show healthy
+openclaw skills list     # Should show youget-* skills
+openclaw chat            # Start interacting
+```
+
+### Quick Demo Script
+```powershell
+# Or use the all-in-one launcher:
+powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/start-demo.ps1
 ```
 
 ---

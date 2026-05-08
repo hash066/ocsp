@@ -6,6 +6,13 @@ import { registerVisualizationRoutes } from './routes/visualization.routes';
 
 const server = fastify({ logger: true });
 
+server.get('/health', async () => ({
+  status: 'ok',
+  service: 'strategy-engine',
+  port: Number(process.env.STRATEGY_ENGINE_PORT) || 3030,
+  timestamp: new Date().toISOString(),
+}));
+
 // ── Core Strategy Routes ─────────────────────────────────────────────────────
 
 server.post('/api/v1/strategy/plan', async (request, reply) => {
@@ -78,8 +85,9 @@ registerVisualizationRoutes(server);
 
 const start = async () => {
   try {
-    await server.listen({ port: 3000, host: '0.0.0.0' });
-    console.log('Strategy Engine (OpenClaw HTTP) is running on port 3000');
+    const port = Number(process.env.STRATEGY_ENGINE_PORT) || 3030;
+    await server.listen({ port, host: '0.0.0.0' });
+    console.log(`Strategy Engine is running on port ${port}`);
     startOpportunityWorker();
   } catch (err) {
     server.log.error(err);
