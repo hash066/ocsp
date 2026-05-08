@@ -39,15 +39,46 @@ export async function draftRoutes(fastify: FastifyInstance) {
   });
 
   fastify.post("/approve", async (request, reply) => {
-    const { draftId, channel, recipientId } = DraftApprovedPayloadSchema.parse(request.body);
+    const parsed = DraftApprovedPayloadSchema.parse(request.body);
+    const { draftId, channel, recipientId, recipientEmail, subject, variantId, opportunityId } =
+      parsed;
+
+    const draft = await prisma.draft.findUnique({ where: { id: draftId }, select: { userId: true } });
+    if (!draft) return reply.status(404).send({ error: "Draft not found" });
 
     await prisma.draft.update({
       where: { id: draftId },
       data: { status: "approved" },
     });
 
-    await dispatchQueue.add("dispatch", { draftId, channel, recipientId });
+    // Create a tracking attempt immediately so UI can show timeline.
+    const attempt = await prisma.outreachAttempt.create({
+      data: {
+        userId: draft.userId,
+        opportunityId: opportunityId ?? null,
+        channel,
+        status: "approved",
+        payload: {
+          draftId,
+          variantId: variantId ?? null,
+          recipientId,
+          recipientEmail: recipientEmail ?? null,
+          subject: subject ?? null,
+        },
+      },
+    });
 
-    return { success: true, message: "Draft approved and dispatched" };
+    await dispatchQueue.add("dispatch", {
+      draftId,
+      channel,
+      recipientId,
+      recipientEmail,
+      subject,
+      variantId,
+      attemptId: attempt.id,
+      opportunityId,
+    });
+
+    return { success: true, attemptId: attempt.id, message: "Draft approved and queued" };
   });
 }

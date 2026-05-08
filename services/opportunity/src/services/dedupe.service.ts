@@ -15,12 +15,13 @@ export function cosineSimilarity(a: number[], b: number[]): number {
   return denom === 0 ? 0 : dot / denom;
 }
 
-export async function findExistingOpportunity(url: string, title: string) {
-  const byUrl = await prisma.opportunity.findFirst({ where: { url } });
+export async function findExistingOpportunity(url: string, title: string, userId?: string | null) {
+  // Dedupe should be per-user. Different users can legitimately track the same URL.
+  const byUrl = await prisma.opportunity.findFirst({ where: { url, ...(userId ? { userId } : {}) } });
   if (byUrl) return byUrl;
 
   const byTitle = await prisma.opportunity.findFirst({
-    where: { title: { equals: title, mode: "insensitive" } },
+    where: { title: { equals: title, mode: "insensitive" }, ...(userId ? { userId } : {}) },
   });
   return byTitle ?? null;
 }

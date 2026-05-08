@@ -7,10 +7,13 @@ import { telemetry } from "../../lib/telemetry";
 export class TacticClaw implements BaseClaw {
   name = "tactic-claw";
   private anthropic: Anthropic | null;
+  private anthropicModel: string;
 
   constructor() {
     const key = process.env.ANTHROPIC_API_KEY?.trim();
     this.anthropic = key ? new Anthropic({ apiKey: key }) : null;
+    // Must be a model id available to this account. Defaults to a safe, fast option.
+    this.anthropicModel = (process.env.ANTHROPIC_MODEL?.trim() || "claude-haiku-4-5-20251001").trim();
   }
 
   async execute(context: SharedContext): Promise<SharedContext> {
@@ -52,7 +55,7 @@ export class TacticClaw implements BaseClaw {
         `;
 
         const response = await this.anthropic.messages.create({
-          model: "claude-3-haiku-20240307",
+          model: this.anthropicModel,
           max_tokens: 300,
           system: "You are an expert strategy engine mapping contexts to communication tactics.",
           messages: [{ role: "user", content: prompt }],

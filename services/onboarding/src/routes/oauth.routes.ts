@@ -20,6 +20,8 @@ function oauthCallbackHtml(title: string, body: string, ok: boolean): string {
 }
 
 export async function registerOAuthRoutes(app: FastifyInstance) {
+  const appBase = process.env.OSCP_APP_URL?.trim() || "http://localhost:3060";
+
   app.get("/oauth/github/start", async (request, reply) => {
     const userId = (request.query as { userId?: string }).userId?.trim();
     if (!userId) {
@@ -43,14 +45,20 @@ export async function registerOAuthRoutes(app: FastifyInstance) {
   app.get("/oauth/github/callback", async (request, reply) => {
     const q = request.query as { code?: string; state?: string; error?: string };
     if (q.error) {
-      return reply.type("text/html").send(oauthCallbackHtml("GitHub error", q.error, false));
+      return reply.redirect(
+        `${appBase.replace(/\/$/, "")}/dashboard?connected=github&ok=false&error=${encodeURIComponent(q.error)}`,
+      );
     }
     if (!q.code || !q.state) {
-      return reply.type("text/html").send(oauthCallbackHtml("GitHub error", "Missing code or state", false));
+      return reply.redirect(
+        `${appBase.replace(/\/$/, "")}/dashboard?connected=github&ok=false&error=${encodeURIComponent("Missing code or state")}`,
+      );
     }
     const verified = verifyOAuthState(q.state);
     if (!verified) {
-      return reply.type("text/html").send(oauthCallbackHtml("GitHub error", "Invalid OAuth state", false));
+      return reply.redirect(
+        `${appBase.replace(/\/$/, "")}/dashboard?connected=github&ok=false&error=${encodeURIComponent("Invalid OAuth state")}`,
+      );
     }
     try {
       const tokens = await exchangeGitHubCode(q.code);
@@ -138,13 +146,15 @@ export async function registerOAuthRoutes(app: FastifyInstance) {
           app.log.error({ userId: verified.userId, err: String(err) }, "GitHub OAuth enrich failed"),
         );
 
-      return reply
-        .type("text/html")
-        .send(oauthCallbackHtml("GitHub connected", `Authorized as <strong>${ghUser.login}</strong>.`, true));
+      return reply.redirect(
+        `${appBase.replace(/\/$/, "")}/dashboard?userId=${encodeURIComponent(verified.userId)}&connected=github&ok=true`,
+      );
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       app.log.error({ err: msg }, "GitHub OAuth callback failed");
-      return reply.type("text/html").send(oauthCallbackHtml("GitHub error", msg, false));
+      return reply.redirect(
+        `${appBase.replace(/\/$/, "")}/dashboard?userId=${encodeURIComponent(verified.userId)}&connected=github&ok=false&error=${encodeURIComponent(msg)}`,
+      );
     }
   });
 }

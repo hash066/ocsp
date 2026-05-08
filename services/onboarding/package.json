@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@fastify/multipart": "^8.3.1",
+    "@fastify/static": "^7.0.4",
     "@oscp/db": "workspace:*",
     "@oscp/queue": "workspace:*",
     "@oscp/utils": "workspace:*",

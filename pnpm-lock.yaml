@@ -286,9 +286,9 @@ importers:
       '@fastify/multipart':
         specifier: ^8.3.1
         version: 8.3.1
-      '@oscp/connections':
-        specifier: workspace:^
-        version: link:../connections
+      '@fastify/static':
+        specifier: ^7.0.4
+        version: 7.0.4
       '@oscp/db':
         specifier: workspace:*
         version: link:../../packages/db

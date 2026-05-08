@@ -33,6 +33,12 @@ export const DraftApprovedPayloadSchema = z.object({
   /** Overrides recipient resolution — use when recipientId is not an email */
   recipientEmail: z.string().email().optional(),
   subject: z.string().optional(),
+  /** Optional: choose a specific draft variant */
+  variantId: z.string().optional(),
+  /** Optional: tracking attempt id (approved→queued→sending→sent/failed) */
+  attemptId: z.string().optional(),
+  /** Optional: propagate opportunity for reporting */
+  opportunityId: z.string().optional(),
 });
 
 export type DraftApprovedPayload = z.infer<typeof DraftApprovedPayloadSchema>;

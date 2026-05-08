@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>YouGet</title>
+    <link rel="stylesheet" href="/ui/app.css" />
+  </head>
+  <body>
+    <div class="top-nav">
+      <button class="theme-btn" id="themeBtn" type="button">Toggle Theme</button>
+    </div>
+
+    <div id="tour-backdrop"></div>
+    <div id="tour-popover">
+      <div class="tour-text"></div>
+      <button class="btn-tour" id="tourNext" type="button">OK</button>
+    </div>
+
+    <!-- ONBOARDING -->
+    <div id="onboarding">
+      <div class="logo-large">YouGet</div>
+
+      <form class="form-container" id="onboardForm" enctype="multipart/form-data">
+        <div class="input-group">
+          <label>Email</label>
+          <input class="text-input" type="email" name="email" placeholder="you@company.com" required />
+        </div>
+
+        <div class="input-group">
+          <label>Display name</label>
+          <input class="text-input" type="text" name="displayName" placeholder="Inchara" />
+        </div>
+
+        <div class="input-group">
+          <label>LinkedIn profile URL</label>
+          <input class="text-input" type="url" name="linkedinUrl" placeholder="https://www.linkedin.com/in/you" />
+        </div>
+
+        <div class="input-group">
+          <label>LinkedIn export ZIP (Connections.csv)</label>
+          <input class="text-input" type="file" name="linkedInZip" accept=".zip,application/zip,application/x-zip-compressed" />
+        </div>
+
+        <div class="input-group">
+          <label>GitHub profile or username</label>
+          <input class="text-input" type="text" name="githubUrl" placeholder="https://github.com/you" />
+        </div>
+
+        <div class="input-group">
+          <label>X (Twitter) profile or @handle</label>
+          <input class="text-input" type="text" name="xUrlOrHandle" placeholder="@you" />
+        </div>
+
+        <div class="input-group">
+          <label>Resume text (paste)</label>
+          <textarea class="text-input" name="resumeText" rows="5" placeholder="Paste resume…"></textarea>
+        </div>
+
+        <div class="input-group">
+          <label>Resume file (.pdf/.txt)</label>
+          <input class="text-input" type="file" name="resumeFile" accept=".pdf,.txt,.md,text/plain,application/pdf" />
+        </div>
+
+        <div class="input-group">
+          <label>Intent / goal</label>
+          <input class="text-input" type="text" name="rawIntent" placeholder="Find hackerhouses & cohorts in Bengaluru, meet builders…" />
+        </div>
+
+        <button class="btn-gold" id="ob-btn" type="submit">Initialize Workspace</button>
+
+        <div id="obStatus" class="ob-status" aria-live="polite"></div>
+      </form>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashboard">
+      <div class="page-title">YouGet</div>
+
+      <div class="grid-layout">
+        <!-- LEFT -->
+        <div>
+          <div class="block clock-widget" id="clock-block">
+            <span class="am-pm" id="ampm">AM</span>
+            <div class="flip-card" id="hh">12</div>
+            <div class="colon">:</div>
+            <div class="flip-card" id="mm">48</div>
+          </div>
+
+          <div class="block" id="subagents-block">
+            <div class="block-header">
+              Active Subagents
+              <button class="btn-create-new" type="button" id="refreshAll">Refresh</button>
+            </div>
+            <div class="block-body">
+              <div class="dot-row">
+                <span class="dot"></span>
+                Opportunity Pipeline
+              </div>
+              <div class="dot-row">
+                <span class="dot"></span>
+                Strategy Engine
+              </div>
+              <div class="dot-row">
+                <span class="dot"></span>
+                Message Generator
+              </div>
+              <div class="muted small" style="margin-top: 10px">
+                userId: <code id="userIdLabel"></code>
+              </div>
+            </div>
+          </div>
+
+          <div class="block image-block" id="quote-block">
+            <div class="quote-overlay"></div>
+            <div class="quote-text">
+              “Show me the right opportunity, the right intro, and the right words — I’ll do the rest.”
+            </div>
+          </div>
+
+          <div class="block" id="integrations-block">
+            <div class="block-header">Integrations</div>
+            <div class="block-body">
+              <div class="row">
+                <div>
+                  <div class="small muted">Gmail</div>
+                  <div class="strong">Send drafts</div>
+                </div>
+                <a class="btn-outline" id="gmailConnect" target="_blank" rel="noopener">Connect</a>
+              </div>
+              <div class="row">
+                <div>
+                  <div class="small muted">GitHub</div>
+                  <div class="strong">Assets & proof of work</div>
+                </div>
+                <a class="btn-outline" id="githubConnect" target="_blank" rel="noopener">Connect</a>
+              </div>
+              <div class="muted small" id="integrationsStatus" style="margin-top: 10px"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MIDDLE -->
+        <div>
+          <div class="block" id="leads-block">
+            <div class="block-header">Opportunities</div>
+            <div class="block-body">
+              <div class="toolbar">
+                <button class="btn-outline" type="button" id="reloadOpps">Refresh</button>
+                <label class="chk"><input type="checkbox" id="excludeDemo" checked /> Hide demo</label>
+                <label class="chk"><input type="checkbox" id="hideErrors" checked /> Hide noise</label>
+              </div>
+              <div id="oppsStatus" class="status"></div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Title</th>
+                      <th>URL</th>
+                      <th>Updated</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="oppsBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="block" id="connections-block">
+            <div class="block-header">Connections</div>
+            <div class="block-body">
+              <div class="toolbar">
+                <button class="btn-outline" type="button" id="reloadPeople">Refresh</button>
+              </div>
+              <div id="peopleStatus" class="status"></div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Headline</th>
+                      <th>LinkedIn</th>
+                    </tr>
+                  </thead>
+                  <tbody id="peopleBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT -->
+        <div>
+          <div class="block calendar-widget" id="calendar-block">
+            <div class="cal-header">
+              <span class="cal-nav" id="calPrev">&lt;</span>
+              <span id="calTitle">May 2026</span>
+              <span class="cal-nav" id="calNext">&gt;</span>
+            </div>
+            <div class="cal-grid" id="calGrid"></div>
+          </div>
+
+          <div class="block terminal-block" id="console-block">
+            <div class="block-header">Agent Console</div>
+            <div class="terminal-content" id="agent-console"></div>
+            <div class="t-input-area">
+              <input type="text" id="console-input" class="t-input" placeholder="Try: 'Generate drafts for the best opportunity' (demo UI)"/>
+            </div>
+          </div>
+
+          <div class="block" id="drafts-block">
+            <div class="block-header">Drafts</div>
+            <div class="block-body">
+              <div class="toolbar">
+                <button class="btn-outline" type="button" id="reloadDrafts">Refresh</button>
+                <input id="recipientEmail" class="text-input mini" type="text" placeholder="recipient@company.com" />
+              </div>
+              <div id="draftsStatus" class="status"></div>
+              <div id="draftsList" class="drafts"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="/ui/app.js"></script>
+  </body>
+</html>
+

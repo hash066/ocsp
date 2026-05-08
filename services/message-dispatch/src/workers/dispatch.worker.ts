@@ -32,11 +32,31 @@ async function resolveRecipientEmail(
   return person?.email ?? null;
 }
 
-function pickVariantBody(draft: {
-  variants: Array<{ content: string; sequenceStep: number }>;
-}): string {
+function pickVariantBody(
+  draft: { variants: Array<{ id: string; content: string; sequenceStep: number }> },
+  variantId?: string,
+): string {
+  if (variantId) {
+    const v = draft.variants.find((x) => x.id === variantId);
+    if (v?.content) return v.content;
+  }
   const sorted = [...draft.variants].sort((a, b) => a.sequenceStep - b.sequenceStep);
   return sorted[0]?.content ?? "";
+}
+
+async function setAttemptStatus(
+  attemptId: string | undefined,
+  status: string,
+  patch?: Record<string, unknown>,
+) {
+  if (!attemptId) return;
+  await prisma.outreachAttempt.update({
+    where: { id: attemptId },
+    data: {
+      status,
+      payload: patch ? (patch as any) : undefined,
+    },
+  });
 }
 
 new Worker(
@@ -54,19 +74,12 @@ new Worker(
     const channel = data.channel.toLowerCase();
 
     if (EMAIL_CHANNELS.has(channel)) {
+      await setAttemptStatus(data.attemptId, "queued");
       const to = await resolveRecipientEmail(draft.userId, data);
       if (!to) {
-        await prisma.outreachAttempt.create({
-          data: {
-            userId: draft.userId,
-            channel: data.channel,
-            status: "failed",
-            payload: {
-              recipientId: data.recipientId,
-              draftId: data.draftId,
-              reason: "missing_recipient_email",
-            },
-          },
+        await setAttemptStatus(data.attemptId, "failed", {
+          ...(typeof (job.data as any) === "object" ? (job.data as any) : {}),
+          reason: "missing_recipient_email",
         });
         throw new Error(
           "No recipient email: pass recipientEmail or recipientId as email, or Person.id with email set.",
@@ -77,26 +90,38 @@ new Worker(
         where: { userId_provider: { userId: draft.userId, provider: "gmail" } },
       });
       if (!conn) {
-        await prisma.outreachAttempt.create({
-          data: {
-            userId: draft.userId,
-            channel: data.channel,
-            status: "failed",
-            payload: {
-              recipientId: data.recipientId,
-              draftId: data.draftId,
-              reason: "gmail_not_connected",
-            },
-          },
+        await setAttemptStatus(data.attemptId, "failed", {
+          ...(typeof (job.data as any) === "object" ? (job.data as any) : {}),
+          reason: "gmail_not_connected",
         });
         throw new Error(
           `Gmail not connected for user ${draft.userId}. Visit GET /oauth/gmail/start?userId=...`,
         );
       }
 
-      const bodyText = pickVariantBody(draft);
-      const subject =
-        data.subject ?? `[OSCP] Outreach — ${draft.planId.slice(0, 12)}`;
+      // Safety: never send to your own account by accident.
+      const profile = await prisma.userProfile.findUnique({
+        where: { userId: draft.userId },
+        select: { email: true },
+      });
+      const selfEmails = new Set(
+        [conn.accountEmail, profile?.email].filter((v): v is string => typeof v === "string" && v.trim().length > 0),
+      );
+      if (selfEmails.has(to)) {
+        await setAttemptStatus(data.attemptId, "failed", {
+          ...(typeof (job.data as any) === "object" ? (job.data as any) : {}),
+          reason: "self_send_blocked",
+          recipientEmail: to,
+          fromAccount: conn.accountEmail ?? null,
+        });
+        throw new Error(
+          `Blocked: recipientEmail (${to}) matches your own connected account/profile email. Pick a different recipient.`,
+        );
+      }
+
+      await setAttemptStatus(data.attemptId, "sending");
+      const bodyText = pickVariantBody(draft, data.variantId);
+      const subject = data.subject ?? `[YouGet] Outreach — ${draft.planId.slice(0, 12)}`;
 
       try {
         const messageId = await sendGmailMessage({
@@ -106,38 +131,89 @@ new Worker(
           bodyText,
         });
 
-        await prisma.outreachAttempt.create({
-          data: {
-            userId: draft.userId,
-            channel: data.channel,
-            status: "sent",
-            payload: {
-              recipientId: data.recipientId,
-              recipientEmail: to,
-              draftId: data.draftId,
-              gmailMessageId: messageId,
-              subject,
-              fromAccount: conn.accountEmail,
+        if (data.attemptId) {
+          await prisma.outreachAttempt.update({
+            where: { id: data.attemptId },
+            data: {
+              status: "sent",
+              payload: {
+                recipientId: data.recipientId,
+                recipientEmail: to,
+                draftId: data.draftId,
+                variantId: data.variantId ?? null,
+                gmailMessageId: messageId,
+                subject,
+                fromAccount: conn.accountEmail,
+              },
             },
-          },
-        });
+          });
+        } else {
+          await prisma.outreachAttempt.create({
+            data: {
+              userId: draft.userId,
+              channel: data.channel,
+              status: "sent",
+              payload: {
+                recipientId: data.recipientId,
+                recipientEmail: to,
+                draftId: data.draftId,
+                variantId: data.variantId ?? null,
+                gmailMessageId: messageId,
+                subject,
+                fromAccount: conn.accountEmail,
+              },
+            },
+          });
+        }
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
-        await prisma.outreachAttempt.create({
-          data: {
-            userId: draft.userId,
-            channel: data.channel,
-            status: "failed",
-            payload: {
-              recipientId: data.recipientId,
-              draftId: data.draftId,
-              error: msg,
+        if (data.attemptId) {
+          await prisma.outreachAttempt.update({
+            where: { id: data.attemptId },
+            data: {
+              status: "failed",
+              payload: {
+                recipientId: data.recipientId,
+                draftId: data.draftId,
+                variantId: data.variantId ?? null,
+                error: msg,
+              },
             },
-          },
-        });
+          });
+        } else {
+          await prisma.outreachAttempt.create({
+            data: {
+              userId: draft.userId,
+              channel: data.channel,
+              status: "failed",
+              payload: {
+                recipientId: data.recipientId,
+                draftId: data.draftId,
+                variantId: data.variantId ?? null,
+                error: msg,
+              },
+            },
+          });
+        }
         throw e;
       }
 
+      return;
+    }
+
+    if (data.attemptId) {
+      await prisma.outreachAttempt.update({
+        where: { id: data.attemptId },
+        data: {
+          status: "dispatched",
+          payload: {
+            recipientId: data.recipientId,
+            draftId: data.draftId,
+            variantId: data.variantId ?? null,
+            note: "non-email channel — no external send wired",
+          },
+        },
+      });
       return;
     }
 
@@ -149,6 +225,7 @@ new Worker(
         payload: {
           recipientId: data.recipientId,
           draftId: data.draftId,
+          variantId: data.variantId ?? null,
           note: "non-email channel — no external send wired",
         },
       },

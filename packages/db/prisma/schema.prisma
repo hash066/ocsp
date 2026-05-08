@@ -209,11 +209,15 @@ model DraftVariant {
   id              String @id @default(cuid())
   draftId         String
   draft           Draft  @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  channel         String @default("email")
   style           String
+  subject         String?
   content         String @db.Text
   rationale       String?
   sequenceStep    Int    @default(1)
   confidenceScore Float  @default(0.5)
+  recommended     Boolean @default(false)
+  metrics         Json    @default("{}")
 }
 
 /// Strategy DB — tactic patterns (ingestion → dedupe + taxonomy).

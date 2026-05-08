@@ -19,8 +19,15 @@ export function extractGitHubLogin(input: string): string | null {
 
 function serverAuthHeaders(): HeadersInit {
   const token = process.env.GITHUB_TOKEN?.trim();
-  if (token) return { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}` };
-  return { Accept: "application/vnd.github+json" };
+  const base = { Accept: "application/vnd.github+json", "User-Agent": "oscp-onboarding" };
+  if (token) return { ...base, Authorization: `Bearer ${token}` };
+  return base;
+}
+
+function withTimeout(ms: number): { signal: AbortSignal; cancel: () => void } {
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), ms);
+  return { signal: ac.signal, cancel: () => clearTimeout(t) };
 }
 
 async function ghJson<T>(url: string, userOAuthToken?: string): Promise<T> {
@@ -28,14 +35,38 @@ async function ghJson<T>(url: string, userOAuthToken?: string): Promise<T> {
     ? {
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${userOAuthToken}`,
+        "User-Agent": "oscp-onboarding",
       }
     : serverAuthHeaders();
-  const res = await fetch(url, { headers });
-  if (!res.ok) {
-    const t = await res.text();
-    throw new Error(`GitHub ${res.status}: ${t.slice(0, 200)}`);
+
+  let lastErr: unknown;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const { signal, cancel } = withTimeout(12_000);
+    try {
+      const res = await fetch(url, { headers, signal });
+      if (!res.ok) {
+        const t = await res.text().catch(() => "");
+        throw new Error(`GitHub ${res.status} ${res.statusText}: ${t.slice(0, 300)}`);
+      }
+      return res.json() as Promise<T>;
+    } catch (e) {
+      lastErr = e;
+      // Retry only on likely-transient fetch failures.
+      const msg = e instanceof Error ? e.message : String(e);
+      const transient =
+        msg.includes("fetch failed") || msg.includes("ECONNRESET") || msg.includes("ETIMEDOUT");
+      if (!transient || attempt === 3) {
+        const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+        throw new Error(`GitHub request failed (attempt ${attempt}/3) url=${url} err=${detail}`);
+      }
+      await new Promise((r) => setTimeout(r, 350 * attempt));
+    } finally {
+      cancel();
+    }
   }
-  return res.json() as Promise<T>;
+  throw lastErr instanceof Error
+    ? lastErr
+    : new Error(`GitHub request failed url=${url} err=${String(lastErr)}`);
 }
 
 type GitHubUser = {
