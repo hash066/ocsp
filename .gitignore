@@ -32,3 +32,7 @@ Thumbs.db
 # Lock files (keep package-lock.json out — using pnpm-workspace)
 package-lock.json
 yarn.lock
+
+# Demo and Media files
+*.mp4
+docs/demo/*.html
