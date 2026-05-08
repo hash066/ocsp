@@ -1,45 +1,188 @@
-# YouGet (formerly OpenClaw Opportunity Platform)
-
-## 🏆 OpenClaw Hackathon Submission
-
-**YouGet** is a high-fidelity, microservice-based autonomous workspace orchestrator. It acts as a personal Chief of Staff, dynamically scraping leads (LinkedIn, GitHub, X), synthesizing context, and orchestrating personalized outreach pipelines using intelligent subagents.
-
----
-
-## 📊 Evaluation Criteria Mapping
-
-### 1. Working Prototype / Functionality (35%)
-- **Microservice Architecture:** Fully decoupled `pnpm` monorepo featuring a Next.js frontend, Fastify API gateway, and specialized backend workers (`message-gen`, `strategy-engine`).
-- **Asynchronous Orchestration:** Uses `BullMQ` and `Redis` to manage background agent tasks (`plan.created` -> `draft.ready`).
-- **Interactive UI:** A highly polished, reactive dashboard that tracks real-time subagent execution and platform lead states.
-
-### 2. Technical Depth of Contribution (25%)
-- **Custom Agent Framework:** Implements a deterministic strategy engine rather than relying on generic LLM wrappers.
-- **Strict Output Control:** The `message-gen` service strictly enforces non-AI tone via comprehensive few-shot prompting (`COLD OUTREACH MEGA-GUIDE.md`).
-- **Robust Infrastructure:** Prisma ORM for database management, Docker-ready deployments, and event-driven worker queues.
-
-### 3. User Experience (UI/UX, Usability, Novelty) (15%)
-- **Premium Interface:** Inspired by high-end productivity tools (e.g., Notion). Features dark/light mode, custom glassmorphic tooltips, and a zero-clutter aesthetic.
-- **Predictable Onboarding:** Replaces traditional complex forms with a natural, intent-based conversational intake.
-- **First-Person POV Automation:** Designed to feel like an authentic extension of the user, requiring minimal clicks to execute complex multi-platform outreach.
-
-### 4. Relevance to Theme & Business Importance (15%)
-- **High-Value Problem:** Cold outreach is historically tedious and spammy. YouGet solves this by automating hyper-personalized, context-aware networking for high-stakes roles (e.g., Founders, Staff Engineers).
-
-### 5. Presentation & Documentation (10%)
-- Includes detailed `Skill.md` logic, Memory implementation architectures, and a comprehensive video demonstration.
+<p align="center">
+  <h1 align="center">OpenClaw</h1>
+  <p align="center">
+    <strong>Your AI Chief of Staff for Strategic Professional Networking</strong>
+  </p>
+  <p align="center">
+    An autonomous, microservice-based orchestration platform that correlates your identity graph with high-value targets to execute hyper-personalized, multi-channel outreach — so you never send a cold message again.
+  </p>
+  <p align="center">
+    <a href="https://youtu.be/yPZ2umDN0rY">🎬 Watch Demo</a> · <a href="./cookbook/">📖 Strategic Cookbook</a> · <a href="./docs/architecture.md">🏗️ Architecture</a> · <a href="./services/message-gen/COLD%20OUTREACH%20MEGA-GUIDE.md">📝 Outreach Guide</a>
+  </p>
+</p>
 
 ---
 
-## 💻 Setup, Build, and Run Instructions (Windows)
+## 🎯 The Problem
+
+Cold outreach is broken.
+
+Every day, thousands of engineers, founders, and builders send the same LinkedIn DM: *"Hi, I came across your profile and I'd love to connect."* These messages get ignored because they offer zero context, zero value, and zero personalization.
+
+**OpenClaw fixes this.** It ingests your entire professional identity — LinkedIn connections, GitHub repositories, event history, resume — and builds a queryable **Identity Graph**. When you want to reach someone, OpenClaw doesn't just draft a message. It:
+
+1. **Scans your graph** for shared connections, alumni overlap, and mutual events
+2. **Classifies the target's personality** (Hustler, Visionary, Operator, Relational, Technical)
+3. **Selects the optimal strategy** (Direct Pitch, Indirect Alumni Trail, 30-Day Nurture, Multi-Channel Blitz)
+4. **Generates human-sounding drafts** that pass the "would a real person say this?" test
+5. **Dispatches across channels** (LinkedIn DM, Email, WhatsApp) with staggered timing
+
+The result: outreach that feels like it came from a thoughtful peer who did their homework at 2 AM, not a language model summarizing a LinkedIn profile.
+
+---
+
+## 🎬 Demo
+
+<p align="center">
+  <a href="https://youtu.be/yPZ2umDN0rY">
+    <img src="https://img.youtube.com/vi/yPZ2umDN0rY/maxresdefault.jpg" alt="OpenClaw Demo Video" width="700"/>
+  </a>
+</p>
+
+> **[▶ Watch the full demo on YouTube](https://youtu.be/yPZ2umDN0rY)** — See OpenClaw identify an alumni cluster at a target company, select the Indirect Trail strategy, draft a peer outreach message, intercept the async response, and pivot to a warm CTO introduction — all in real time.
+
+---
+
+## 🏗️ Architecture
+
+OpenClaw is a fully decoupled **pnpm monorepo** with 10 specialized microservices, connected by BullMQ job queues over Redis, with PostgreSQL (pgvector) as the persistent data layer.
+
+```mermaid
+graph TB
+    subgraph Client
+        UI["YouGet Dashboard<br/>(Port 3060)"]
+    end
+
+    subgraph Ingestion
+        OB["Onboarding Service"]
+        LP["LinkedIn ZIP Parser"]
+        GH["GitHub Enricher"]
+        RE["Resume Extractor"]
+    end
+
+    subgraph Orchestration
+        IW["Intent Worker"]
+        OP["Opportunity Service<br/>(Port 3010)"]
+        SE["Strategy Engine<br/>(Port 3030)"]
+    end
+
+    subgraph Generation
+        MG["Message Gen<br/>(Port 3011)"]
+        MD["Message Dispatch<br/>(Port 3050)"]
+    end
+
+    subgraph Data
+        PG[("PostgreSQL<br/>+ pgvector")]
+        RD[("Redis<br/>+ BullMQ")]
+        CS["Connections Service<br/>(Port 3020)"]
+    end
+
+    UI --> OB
+    OB --> LP & GH & RE
+    OB -->|intent.created| RD
+    RD -->|queue| IW --> OP
+    OP --> SE
+    SE -->|plan.created| RD
+    RD -->|queue| MG
+    MG -->|draft.ready| RD
+    RD -->|queue| MD
+    MD -->|dispatch| LI["LinkedIn"] & GM["Gmail"] & WA["WhatsApp"]
+    LP -->|connections.import| RD --> CS
+    CS & OP & SE & MG --> PG
+```
+
+### Service Map
+
+| Service | Port | Responsibility |
+|---|---|---|
+| **Onboarding** | 3060 | User intake, LinkedIn ZIP parsing, resume extraction, GitHub enrichment |
+| **Opportunity** | 3010 | Lead discovery, opportunity scraping, strategy trigger |
+| **Connections** | 3020 | LinkedIn graph storage, alumni cluster queries |
+| **Strategy Engine** | 3030 | Target personality classification, strategy selection, plan generation |
+| **Message Gen** | 3011 | Draft generation with anti-AI rules, multi-variant output |
+| **Message Dispatch** | 3050 | Multi-channel delivery (LinkedIn, Gmail, WhatsApp), attempt tracking |
+| **Intent Worker** | — | Processes raw user intent, chains to opportunity pipeline |
+| **Notification** | — | Real-time event notifications to dashboard |
+| **Strategy DB** | — | Persistent strategy plan storage and retrieval |
+| **Dashboard** | 3080 | API gateway, proxy layer for frontend |
+
+### Shared Packages
+
+| Package | Purpose |
+|---|---|
+| `@oscp/db` | Prisma ORM schema, migrations, client, seed scripts |
+| `@oscp/queue` | BullMQ queue names, payload schemas (Zod-validated) |
+| `@oscp/types` | Shared TypeScript interfaces across services |
+| `@oscp/utils` | Environment config, logging, common utilities |
+
+---
+
+## 🧠 What Makes OpenClaw Different
+
+### 1. Identity Graph, Not Just a Contact List
+OpenClaw doesn't store a flat list of names. It builds a **directed graph** of professional relationships, annotated with:
+- Institutional overlap (same college, same company alumni)
+- Event co-attendance (conferences, hackathons, meetups)
+- 2nd-degree connection mapping
+- Role-based clustering (engineers at Company X, PMs at Company Y)
+
+This graph is the foundation for every strategy decision.
+
+### 2. Deterministic Strategy Engine
+Instead of asking an LLM "write me a cold message," OpenClaw runs a **deterministic strategy selection pipeline**:
+
+```
+Graph Signal → Personality Classification → Strategy Type → Message Style → Channel Selection
+```
+
+| Graph Signal | Strategy Selected |
+|---|---|
+| 3+ connections at target company | Indirect Alumni Trail |
+| 1 connection + shared event | Event Catalyst |
+| 0 connections, target has open-source repos | Open-Source Trojan Horse |
+| 0 connections, no context | Pain-Point Solver (value-first) |
+
+### 3. Anti-AI Message Generation
+OpenClaw's message-gen service enforces a strict **[Anti-AI Manifesto](./cookbook/fundamentals/anti-ai-manifesto.md)**:
+- ❌ No em-dashes (the #1 AI tell)
+- ❌ No buzzwords ("delve," "tapestry," "leverage," "unlock")
+- ❌ No "Hope this finds you well"
+- ✅ Mandatory contractions ("I'm" not "I am")
+- ✅ Specific references over generic flattery
+- ✅ Channel-specific length limits (LinkedIn DM: 90 words, Email: 125 words)
+
+### 4. Async Human-in-the-Loop
+OpenClaw doesn't send messages without your approval. The Agent Console presents:
+1. The reasoning trace (why this strategy was selected)
+2. The draft variants (2-3 options with confidence scores)
+3. An approve/reject interface
+
+After dispatch, it monitors for inbound responses and **pivots the strategy in real time** (e.g., peer confirms they introduced you to the CTO → agent immediately generates the follow-up draft).
+
+---
+
+## 📖 Strategic Cookbook
+
+The **[Strategic Cookbook](./cookbook/)** contains 28 files across 6 categories — the complete playbook for using OpenClaw effectively.
+
+| Category | Highlights |
+|---|---|
+| **[Fundamentals](./cookbook/fundamentals/)** | Identity Graph pipeline, Personality Engine (5 archetypes), Anti-AI Manifesto, full architecture diagrams |
+| **[Recipes](./cookbook/recipes/)** | 10 strategies including Open-Source Trojan Horse 🔥, 30-Day Nurture, Multi-Channel Blitz, VC Reverse Scout |
+| **[Advanced](./cookbook/advanced/)** | Custom strategy types, webhook integrations (Slack/Notion), batch outreach, LLM voice tuning |
+| **[Case Studies](./cookbook/case-studies/)** | PayPal VP outreach, Onfinance alumni trail (Kunal → CTO), YC hackhouse entry |
+| **[Templates](./cookbook/templates/)** | 30+ copy-paste templates for LinkedIn DM, cold email, WhatsApp, and multi-touch sequences |
+
+---
+
+## 💻 Setup & Run
 
 ### Prerequisites
-- Node.js (v18+)
-- `pnpm` (`npm install -g pnpm`)
-- Docker Desktop (for Redis/Postgres)
+- **Node.js** v18+
+- **pnpm** (`npm install -g pnpm`)
+- **Docker Desktop** (for PostgreSQL + Redis)
 
-### 1. Infrastructure Setup
-Open a PowerShell terminal in the repository root and start the backing services:
+### 1. Start Infrastructure
 ```powershell
 docker-compose up -d
 ```
@@ -49,24 +192,93 @@ docker-compose up -d
 pnpm install
 ```
 
-### 3. Database Migration
+### 3. Environment Configuration
 ```powershell
-# Navigate to db package or run workspace command
-pnpm --filter @repo/db prisma migrate dev
+cp .env.example .env
+# Edit .env with your API keys (OpenAI, Gmail OAuth, etc.)
 ```
 
-### 4. Run the Platform
-Run all microservices and the frontend concurrently:
+### 4. Database Setup
 ```powershell
-pnpm run dev
+pnpm db:generate
+pnpm db:migrate
+pnpm db:seed        # Optional: seed with sample data
 ```
 
-### 5. View the Demo
-To view the interactive, guided UI/UX simulation (the primary video deliverable):
-- Navigate to `docs/demo/demo_interactive_flow.html` and open it in any modern browser (Chrome/Edge).
+### 5. Run the Full Stack
+```powershell
+pnpm run dev:stack-ui
+```
+This starts all 10 services concurrently. Open **http://localhost:3060** to access the dashboard.
+
+### 6. Quick Test
+```powershell
+# Run end-to-end workflow test
+pnpm run demo:instructions
+```
 
 ---
 
-## 🧠 Memory & Skill Implementations
-- **Skill Implementation:** See `Skill.md` for the formal definition of the YouGet Outreach Agent.
-- **Memory Implementation:** See `Memory.md` for the architectural breakdown of how OpenClaw retains context.
+## 📁 Repository Structure
+
+```
+.
+├── cookbook/                 # 📖 Strategic Cookbook (28 files)
+├── docs/                    # Architecture docs, API contracts, queue events
+├── packages/
+│   ├── db/                  # Prisma schema, migrations, seed
+│   ├── queue/               # BullMQ queue definitions + Zod schemas
+│   ├── types/               # Shared TypeScript interfaces
+│   └── utils/               # Environment config, logging
+├── services/
+│   ├── onboarding/          # User intake + LinkedIn/GitHub ingestion
+│   ├── opportunity/         # Lead discovery + scraping
+│   ├── connections/         # LinkedIn graph storage + queries
+│   ├── strategy-engine/     # Personality classification + strategy selection
+│   ├── message-gen/         # Draft generation + Anti-AI enforcement
+│   ├── message-dispatch/    # Multi-channel delivery + tracking
+│   ├── intent/              # Raw intent processing worker
+│   ├── notification/        # Real-time event notifications
+│   ├── strategy-db/         # Strategy plan persistence
+│   └── dashboard/           # API gateway + proxy
+├── scripts/                 # Automation scripts (e2e, infra setup)
+├── docker-compose.yml       # PostgreSQL (pgvector) + Redis
+└── package.json             # Monorepo root with concurrently scripts
+```
+
+---
+
+## 🛠️ Tech Stack
+
+| Layer | Technology |
+|---|---|
+| **Frontend** | Vanilla JS + CSS (zero-framework, premium dark UI) |
+| **API Layer** | Fastify (TypeScript) |
+| **Orchestration** | BullMQ + Redis |
+| **Database** | PostgreSQL 16 + pgvector (via Prisma ORM) |
+| **Validation** | Zod (runtime schema enforcement) |
+| **Build** | pnpm workspaces + TypeScript |
+| **Infrastructure** | Docker Compose |
+| **Browser Automation** | Puppeteer/Playwright (LinkedIn, WhatsApp scripts) |
+
+---
+
+## 🏆 Hackathon Context
+
+OpenClaw was built for the **OpenClaw Hackathon** to demonstrate that cold outreach can be transformed from spam into strategy. The platform addresses a high-value problem: every engineer, founder, and builder needs to network, but most do it badly because they lack the tools to be genuinely personal at scale.
+
+### Evaluation Criteria Mapping
+
+| Criteria | Weight | How OpenClaw Addresses It |
+|---|---|---|
+| **Working Prototype** | 35% | 10 microservices, async job queues, real LinkedIn/GitHub ingestion, interactive dashboard |
+| **Technical Depth** | 25% | Custom strategy engine (not an LLM wrapper), Zod-validated queue contracts, pgvector for semantic search |
+| **UI/UX & Novelty** | 15% | Premium dark-mode dashboard, agent console with reasoning traces, human-in-the-loop approval flow |
+| **Relevance & Impact** | 15% | Directly solves the cold outreach problem for high-stakes professional networking |
+| **Documentation** | 10% | 28-file Strategic Cookbook, architecture docs, Anti-AI Manifesto, this README |
+
+---
+
+## 📄 License & Disclosure
+
+- See [`OpenClaw_AI_Disclosure.docx`](./OpenClaw_AI_Disclosure%20(2).docx) for AI tool usage disclosure.
