@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenClaw - Opportunity Platform</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+
+        :root {
+            --bg: #ffffff;
+            --text-main: #37352f;
+            --text-muted: #787774;
+            --border: #e9e9e7;
+            --hover: #f1f1ef;
+            --accent: #2383e2;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 80px 40px;
+        }
+
+        header {
+            margin-bottom: 60px;
+        }
+
+        h1 {
+            font-size: 40px;
+            font-weight: 600;
+            letter-spacing: -0.03em;
+            margin-bottom: 12px;
+        }
+
+        .subtitle {
+            font-size: 16px;
+            color: var(--text-muted);
+        }
+
+        .profile-card {
+            display: flex;
+            align-items: center;
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            margin-bottom: 40px;
+        }
+
+        .profile-avatar {
+            width: 48px;
+            height: 48px;
+            background-color: #e1e1e1;
+            border-radius: 50%;
+            margin-right: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 500;
+            font-size: 18px;
+            color: #555;
+        }
+
+        .profile-info h3 {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .profile-links {
+            display: flex;
+            gap: 12px;
+        }
+
+        .profile-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 13px;
+            transition: color 0.2s ease;
+        }
+
+        .profile-links a:hover {
+            color: var(--text-main);
+            text-decoration: underline;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 500;
+            margin-bottom: 20px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .list {
+            list-style: none;
+            margin-bottom: 40px;
+        }
+
+        .list-item {
+            padding: 12px 8px;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s ease;
+            cursor: pointer;
+        }
+
+        .list-item:hover {
+            background-color: var(--hover);
+        }
+
+        .item-content {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .item-title {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .item-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .status-badge {
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            background-color: #e3e2e0;
+            color: #37352f;
+        }
+
+        .status-badge.active {
+            background-color: #d3e5ef;
+            color: #183347;
+        }
+
+        /* Message Drafts Layout */
+        .draft-container {
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .draft-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .draft-style {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .draft-body {
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            white-space: pre-wrap;
+        }
+
+        .action-row {
+            display: flex;
+            gap: 12px;
+        }
+
+        button {
+            padding: 6px 14px;
+            font-size: 13px;
+            font-weight: 500;
+            font-family: inherit;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background-color: var(--text-main);
+            color: white;
+            border: none;
+        }
+
+        .btn-primary:hover {
+            background-color: #2f2d2a;
+        }
+
+        .btn-secondary {
+            background-color: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--hover);
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>OpenClaw Intelligence</h1>
+        <p class="subtitle">Opportunity mapping and outreach orchestration</p>
+    </header>
+
+    <div class="profile-card">
+        <div class="profile-avatar">HN</div>
+        <div class="profile-info">
+            <h3>Harshita Nagesh</h3>
+            <div class="profile-links">
+                <a href="https://www.linkedin.com/in/harshita-nagesh/" target="_blank">LinkedIn</a>
+                <a href="https://github.com/hash066" target="_blank">GitHub</a>
+                <a href="https://x.com/hassh066" target="_blank">X (Twitter)</a>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="section-title">Matched Opportunities</h2>
+    <ul class="list">
+        <li class="list-item">
+            <div class="item-content">
+                <span class="item-title">Vercel - Frontend Infrastructure (Staff)</span>
+                <span class="item-desc">High match for Next.js / TypeScript. Mutual connections: 2.</span>
+            </div>
+            <span class="status-badge active">Draft Ready</span>
+        </li>
+        <li class="list-item">
+            <div class="item-content">
+                <span class="item-title">YCombinator S26 - Hackhouse</span>
+                <span class="item-desc">Looking for full-stack technical founder. Deadline in 3 days.</span>
+            </div>
+            <span class="status-badge">Analyzing</span>
+        </li>
+        <li class="list-item">
+            <div class="item-content">
+                <span class="item-title">Supabase - Open Source Contribution Grant</span>
+                <span class="item-desc">Matches your recent Postgres vector DB commits.</span>
+            </div>
+            <span class="status-badge">Plan Created</span>
+        </li>
+    </ul>
+
+    <h2 class="section-title">Generated Drafts (Vercel)</h2>
+    
+    <div class="draft-container">
+        <div class="draft-header">
+            <span class="draft-style">Direct / Cracked Competence</span>
+            <span class="status-badge">Confidence: 94%</span>
+        </div>
+        <div class="draft-body">Hi Guillermo,
+
+I noticed the recent push towards Turbopack integration for the app router. In my recent project [Link], I built a custom caching layer that resolved similar hydration mismatches under load, cutting build times by 40%.
+
+I'm currently looking at the Staff Frontend Infra role. Would you be open to a 10-minute chat to see if my approach aligns with the team's current technical bottlenecks?</div>
+        <div class="action-row">
+            <button class="btn-primary">Approve & Send</button>
+            <button class="btn-secondary">Regenerate</button>
+        </div>
+    </div>
+
+    <div class="draft-container">
+        <div class="draft-header">
+            <span class="draft-style">Indirect / Conversational</span>
+            <span class="status-badge">Confidence: 88%</span>
+        </div>
+        <div class="draft-body">Hey Guillermo,
+
+Really enjoyed your recent post on X about edge rendering trade-offs. I'm actually exploring a similar architectural challenge right now with distributed state sync. 
+
+Curious, how is the Vercel infra team handling stale-while-revalidate edge cases in the new runtime?</div>
+        <div class="action-row">
+            <button class="btn-primary">Approve & Send</button>
+            <button class="btn-secondary">Regenerate</button>
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>

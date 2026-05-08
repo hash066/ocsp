@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouGet Workspace</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap');
+
+        :root {
+            --bg: #191919;
+            --surface: #202020;
+            --surface-hover: #2c2c2c;
+            --border: #2f2f2f;
+            --text-main: #ebebeb;
+            --text-muted: #9b9b9b;
+            --text-dark: #737373;
+            --accent-gold: #c59b4e;
+            --accent-gold-hover: #a67c3b;
+            --progress-green: #46865b;
+            --status-blue: #32648a;
+            
+            --radius: 6px;
+        }
+
+        [data-theme="light"] {
+            --bg: #f5f5f5;
+            --surface: #ffffff;
+            --surface-hover: #f0f0f0;
+            --border: #e0e0e0;
+            --text-main: #111111;
+            --text-muted: #666666;
+            --text-dark: #999999;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            height: 100vh;
+            overflow-x: hidden;
+            overflow-y: auto;
+            -webkit-font-smoothing: antialiased;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .top-nav {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+        }
+        .theme-btn {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        /* ─── ONBOARDING FLOW ─── */
+        #onboarding {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            width: 100%;
+            padding: 40px 24px;
+            transition: opacity 0.5s ease;
+        }
+
+        .logo-large {
+            font-size: 36px;
+            font-weight: 700;
+            letter-spacing: -0.04em;
+            margin-bottom: 40px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .form-container {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: var(--text-main);
+        }
+
+        .text-input {
+            width: 100%;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 14px;
+            color: var(--text-main);
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .text-input:focus {
+            outline: none;
+            border-color: var(--accent-gold);
+        }
+
+        .btn-gold {
+            background: var(--accent-gold);
+            color: #111;
+            border: none;
+            padding: 14px;
+            border-radius: var(--radius);
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 12px;
+        }
+        .btn-gold:hover {
+            background: var(--accent-gold-hover);
+        }
+
+        /* ─── DASHBOARD LAYOUT ─── */
+        #dashboard {
+            display: none;
+            padding: 40px 60px;
+            max-width: 1600px;
+            margin: 0 auto;
+            opacity: 0;
+            transition: opacity 0.6s ease;
+            position: relative;
+        }
+
+        .page-title {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 280px minmax(400px, 1fr) 350px;
+            gap: 24px;
+            align-items: start;
+        }
+
+        .block {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            margin-bottom: 24px;
+            position: relative;
+        }
+
+        .block-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            font-weight: 600;
+            font-size: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .btn-create-new {
+            background: transparent;
+            border: none;
+            color: var(--accent-gold);
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .btn-create-new:hover { color: var(--accent-gold-hover); }
+
+        /* ─── TOUR OVERLAYS (BLUR BACKDROP) ─── */
+        #tour-backdrop {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(5px);
+            z-index: 900;
+            display: none;
+            transition: opacity 0.4s ease;
+        }
+
+        .tour-highlight {
+            position: relative;
+            z-index: 901 !important;
+            box-shadow: 0 0 0 4px var(--accent-gold);
+            background: var(--surface);
+        }
+
+        #tour-popover {
+            position: absolute;
+            background: var(--surface);
+            border: 1px solid var(--accent-gold);
+            padding: 16px;
+            border-radius: var(--radius);
+            z-index: 902;
+            color: var(--text-main);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            max-width: 250px;
+            display: none;
+            transition: top 0.3s ease, left 0.3s ease;
+        }
+        
+        [data-theme="light"] #tour-popover { background: #fff; color: #111; }
+
+        .tour-text { font-size: 13px; line-height: 1.5; margin-bottom: 12px; }
+        .btn-tour { background: var(--accent-gold); color: #111; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 12px; float: right; }
+
+        /* ─── LEFT COLUMN ─── */
+        .clock-widget {
+            background: #111; padding: 24px; display: flex; justify-content: center; align-items: center; gap: 16px; border-radius: var(--radius); border: 1px solid #333;
+        }
+        [data-theme="light"] .clock-widget { background: #e5e5e5; border-color: #ccc; }
+
+        .flip-card {
+            background: #1a1a1a; color: white; font-family: 'Oswald', sans-serif; font-size: 80px; font-weight: 700; border-radius: 8px; padding: 0 16px; line-height: 1.2; border: 1px solid #333; position: relative;
+        }
+        [data-theme="light"] .flip-card { background: #fff; color: #111; border-color: #ddd; }
+        .flip-card::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: black; }
+        [data-theme="light"] .flip-card::after { background: #e0e0e0; }
+
+        .am-pm { position: absolute; bottom: 24px; left: 24px; font-size: 14px; font-weight: 600; color: #888; }
+
+        .image-block {
+            width: 100%; height: 200px; background: url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60') center/cover; border-radius: var(--radius); margin-bottom: 24px; position: relative; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px;
+        }
+        .quote-overlay { background: rgba(0,0,0,0.5); position: absolute; top:0;left:0;right:0;bottom:0; border-radius: var(--radius); }
+        .quote-text { position: relative; z-index: 1; font-family: 'Times New Roman', serif; font-size: 16px; line-height: 1.5; font-style: italic; color: #fff; }
+
+        .spotify-block { display: flex; align-items: center; gap: 16px; padding: 16px; }
+        .spotify-icon { width: 48px; height: 48px; background: #282828; border-radius: 4px; display: flex; justify-content: center; align-items: center; font-size: 24px; }
+        .btn-outline { margin-left: auto; background: transparent; border: 1px solid var(--text-muted); color: var(--text-main); padding: 6px 12px; border-radius: 20px; font-size: 12px; cursor: pointer; }
+        .btn-outline:hover { border-color: var(--accent-gold); }
+
+        /* ─── MIDDLE COLUMN ─── */
+        details { padding: 8px 16px; border-bottom: 1px solid var(--border); }
+        details:last-child { border-bottom: none; }
+        summary { font-size: 14px; font-weight: 500; cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
+        .details-content { padding: 12px 0 8px 16px; font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+        .lead-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--border); }
+        .lead-item:last-child { border-bottom: none; }
+
+        /* ─── RIGHT COLUMN (AGENT CONSOLE & CALENDAR) ─── */
+        .terminal-block { height: calc(100vh - 350px); display: flex; flex-direction: column; }
+        .terminal-content { flex: 1; padding: 20px; overflow-y: auto; font-size: 13px; display: flex; flex-direction: column; gap: 16px; }
+        .t-msg { line-height: 1.5; }
+        .t-user { color: var(--text-muted); }
+        .t-ai { color: var(--text-main); }
+        
+        .draft-card { background: var(--bg); border: 1px solid var(--border); padding: 16px; border-radius: var(--radius); margin-top: 12px; }
+        .t-input-area { padding: 12px; border-top: 1px solid var(--border); background: var(--surface); }
+        .t-input { width: 100%; background: transparent; border: none; color: var(--text-main); font-family: inherit; font-size: 13px; }
+        .t-input:focus { outline: none; }
+
+        /* CALENDAR WIDGET RE-FORMATTED */
+        .calendar-widget { padding: 24px; font-family: 'Inter', sans-serif; }
+        .cal-header { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 14px; margin-bottom: 20px; }
+        .cal-nav { color: var(--text-muted); cursor: pointer; }
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; text-align: center; }
+        .cal-day-name { color: var(--text-muted); font-size: 11px; font-weight: 600; margin-bottom: 8px; text-transform: uppercase; }
+        .cal-day { display: flex; align-items: center; justify-content: center; height: 32px; width: 32px; margin: 0 auto; border-radius: 50%; font-size: 13px; color: var(--text-main); }
+        .cal-day.active { background: white; color: black; font-weight: 700; }
+        .cal-day.faded { color: var(--text-dark); }
+
+    </style>
+</head>
+<body>
+
+    <div class="top-nav">
+        <button class="theme-btn" onclick="toggleTheme()">Toggle Theme</button>
+    </div>
+
+    <!-- TOUR OVERLAY -->
+    <div id="tour-backdrop"></div>
+    <div id="tour-popover">
+        <div class="tour-text"></div>
+        <button class="btn-tour" onclick="nextTourStep()">OK</button>
+    </div>
+
+    <!-- ONBOARDING FLOW -->
+    <div id="onboarding">
+        <div class="logo-large">YouGet</div>
+        
+        <div class="form-container">
+            <div class="input-group">
+                <label>LinkedIn Profile</label>
+                <input type="text" id="ob-linkedin" class="text-input" placeholder="">
+            </div>
+            <div class="input-group">
+                <label>GitHub Profile</label>
+                <input type="text" id="ob-github" class="text-input" placeholder="">
+            </div>
+            <div class="input-group">
+                <label>X (Twitter) Profile</label>
+                <input type="text" id="ob-x" class="text-input" placeholder="">
+            </div>
+            <div class="input-group">
+                <label>What is your intent?</label>
+                <input type="text" id="ob-intent" class="text-input" placeholder="">
+            </div>
+            
+            <button id="ob-btn" class="btn-gold" onclick="launchDashboard()">Initialize Workspace</button>
+        </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashboard">
+        <div class="page-title">YouGet Orchestrator</div>
+
+        <div class="grid-layout">
+            
+            <!-- LEFT COLUMN -->
+            <div>
+                <div class="block clock-widget">
+                    <span class="am-pm">PM</span>
+                    <div class="flip-card">12</div>
+                    <div style="font-size: 40px; color: #555; position: relative; top: -5px;">:</div>
+                    <div class="flip-card">48</div>
+                </div>
+
+                <div class="block" id="subagents-block">
+                    <div class="block-header">
+                        Active Subagents
+                        <button class="btn-create-new">+ Create new</button>
+                    </div>
+                    <div style="padding: 12px 16px; font-size: 13px;">
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                            <span style="width:10px;height:10px;background:var(--progress-green);border-radius:50%;"></span> Strategy Engine
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span style="width:10px;height:10px;background:var(--progress-green);border-radius:50%;"></span> Message Generator
+                        </div>
+                    </div>
+                </div>
+
+                <div class="block image-block" id="quote-block" style="margin-bottom: 24px;">
+                    <div class="quote-overlay"></div>
+                    <div class="quote-text">
+                        "We are what we repeatedly do. Excellence then is not an act, but a habit."
+                    </div>
+                </div>
+
+                <div class="block" id="spotify-block">
+                    <div class="block-header">Deep Work Audio</div>
+                    <div class="spotify-block">
+                        <div class="spotify-icon">🎵</div>
+                        <div>
+                            <div style="font-weight: 500; font-size: 13px;">Chill Morning Bossa</div>
+                            <div style="color: var(--text-muted); font-size: 11px; margin-top: 4px;">Spotify Integration</div>
+                        </div>
+                        <button class="btn-outline">Connect</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MIDDLE COLUMN -->
+            <div>
+                <div class="block" id="leads-block">
+                    <div class="block-header">Platform Leads Overview</div>
+                    
+                    <details open>
+                        <summary>LinkedIn Messages & Follow Ups</summary>
+                        <div class="details-content">
+                            <div class="lead-item">
+                                <div><span style="color: var(--text-main);">Guillermo Rauch</span> - Vercel</div>
+                                <span style="font-size: 11px; color: var(--accent-gold);">Day 3 Follow up</span>
+                            </div>
+                            <div class="lead-item">
+                                <div><span style="color: var(--text-main);">Garry Tan</span> - YC</div>
+                                <span style="font-size: 11px; color: var(--status-blue);">Draft pending</span>
+                            </div>
+                        </div>
+                    </details>
+                    
+                    <details open>
+                        <summary>X (Twitter) Trending Targets</summary>
+                        <div class="details-content">
+                            <div class="lead-item">
+                                <div><span style="color: var(--text-main);">Kuber Mehta</span></div>
+                                <span style="font-size: 11px; color: var(--progress-green);">Trending today</span>
+                            </div>
+                            <div class="lead-item">
+                                <div><span style="color: var(--text-main);">Swastik Placement</span></div>
+                                <span style="font-size: 11px; color: var(--text-muted);">Monitoring</span>
+                            </div>
+                        </div>
+                    </details>
+                </div>
+                
+                <div class="block">
+                    <div class="block-header">
+                        Agent Tasks
+                        <button class="btn-create-new">+ Create new</button>
+                    </div>
+                    <div style="padding: 16px; font-size: 13px; color: var(--text-main);">
+                        <div style="display: flex; gap: 12px; margin-bottom: 12px; align-items: center;">
+                            <input type="checkbox" checked disabled> Scrape Mutual Connections
+                        </div>
+                        <div style="display: flex; gap: 12px; margin-bottom: 12px; align-items: center;">
+                            <input type="checkbox" checked disabled> Identify Tactic
+                        </div>
+                        <div style="display: flex; gap: 12px; align-items: center;">
+                            <input type="checkbox" disabled> Execute Follow Ups
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN (AGENT CONSOLE) -->
+            <div>
+                <div class="block calendar-widget">
+                    <div class="cal-header">
+                        <span class="cal-nav">&lt;</span>
+                        <span>May 2026</span>
+                        <span class="cal-nav">&gt;</span>
+                    </div>
+                    <div class="cal-grid">
+                        <div class="cal-day-name">Mon</div><div class="cal-day-name">Tue</div><div class="cal-day-name">Wed</div><div class="cal-day-name">Thu</div><div class="cal-day-name">Fri</div><div class="cal-day-name">Sat</div><div class="cal-day-name">Sun</div>
+                        <div class="cal-day faded">27</div><div class="cal-day faded">28</div><div class="cal-day faded">29</div><div class="cal-day faded">30</div><div class="cal-day">1</div><div class="cal-day">2</div><div class="cal-day">3</div>
+                        <div class="cal-day">4</div><div class="cal-day">5</div><div class="cal-day">6</div><div class="cal-day">7</div><div class="cal-day active">8</div><div class="cal-day">9</div><div class="cal-day">10</div>
+                        <div class="cal-day">11</div><div class="cal-day">12</div><div class="cal-day">13</div><div class="cal-day">14</div><div class="cal-day">15</div><div class="cal-day">16</div><div class="cal-day">17</div>
+                    </div>
+                </div>
+
+                <div class="block terminal-block" id="console-block">
+                    <div class="block-header">YouGet Agent Console</div>
+                    <div class="terminal-content" id="agent-console"></div>
+                    <div class="t-input-area">
+                        <input type="text" id="console-input" class="t-input" placeholder="Give an instruction..." onkeypress="handleManualConsole(event)">
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        function toggleTheme() {
+            const body = document.body;
+            if(body.getAttribute('data-theme') === 'light') {
+                body.removeAttribute('data-theme');
+            } else {
+                body.setAttribute('data-theme', 'light');
+            }
+        }
+
+        // AUTO-SIMULATION TYPING LOGIC
+        function typeText(element, text, speed, callback) {
+            let i = 0;
+            element.value = "";
+            function typeChar() {
+                if (i < text.length) {
+                    element.value += text.charAt(i);
+                    i++;
+                    setTimeout(typeChar, speed);
+                } else if (callback) {
+                    setTimeout(callback, 500);
+                }
+            }
+            typeChar();
+        }
+
+        window.onload = function() {
+            setTimeout(() => {
+                const lnInput = document.getElementById('ob-linkedin');
+                typeText(lnInput, "linkedin.com/in/harshita-nagesh", 30, () => {
+                    const ghInput = document.getElementById('ob-github');
+                    typeText(ghInput, "github.com/hash066", 30, () => {
+                        const xInput = document.getElementById('ob-x');
+                        typeText(xInput, "x.com/hassh066", 30, () => {
+                            const intentInput = document.getElementById('ob-intent');
+                            typeText(intentInput, "Find technical co-founder for hackhouse and get vercel infra role", 30, () => {
+                                document.getElementById('ob-btn').click();
+                            });
+                        });
+                    });
+                });
+            }, 800);
+        };
+
+        // TOUR LOGIC
+        const tourSteps = [
+            { id: 'subagents-block', text: "These are your active subagents working autonomously.", pos: 'right' },
+            { id: 'leads-block', text: "These are your current leads which you're doing wrong. I have recalibrated them.", pos: 'right' },
+            { id: 'quote-block', text: "This feels like your vibe hence added this quote, feel free to change.", pos: 'right' },
+            { id: 'spotify-block', text: "Connect your playlist for deep work focus.", pos: 'right' },
+            { id: 'console-block', text: "Use the console to command your agents manually.", pos: 'left' }
+        ];
+        let currentTourStep = 0;
+
+        function launchDashboard() {
+            document.getElementById('onboarding').style.display = 'none';
+            const dash = document.getElementById('dashboard');
+            dash.style.display = 'block';
+            
+            setTimeout(() => {
+                dash.style.opacity = '1';
+                setTimeout(startTour, 800);
+            }, 50);
+        }
+
+        function startTour() {
+            document.getElementById('tour-backdrop').style.display = 'block';
+            showTourStep();
+        }
+
+        function showTourStep() {
+            if(currentTourStep > 0) {
+                document.getElementById(tourSteps[currentTourStep-1].id).classList.remove('tour-highlight');
+            }
+            
+            if(currentTourStep >= tourSteps.length) {
+                document.getElementById('tour-backdrop').style.display = 'none';
+                document.getElementById('tour-popover').style.display = 'none';
+                
+                // Start automated console
+                setTimeout(simulateFirstConsoleInteraction, 800);
+                return;
+            }
+
+            const step = tourSteps[currentTourStep];
+            const el = document.getElementById(step.id);
+            el.classList.add('tour-highlight');
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            const popover = document.getElementById('tour-popover');
+            popover.querySelector('.tour-text').innerText = step.text;
+            popover.style.display = 'block';
+            
+            const rect = el.getBoundingClientRect();
+            if(step.pos === 'right') {
+                popover.style.top = (rect.top + window.scrollY + 20) + 'px';
+                popover.style.left = (rect.right + 20) + 'px';
+            } else {
+                popover.style.top = (rect.top + window.scrollY + 20) + 'px';
+                popover.style.left = (rect.left - 270) + 'px';
+            }
+        }
+
+        function nextTourStep() {
+            currentTourStep++;
+            showTourStep();
+        }
+
+        // CONSOLE LOGIC
+        function simulateFirstConsoleInteraction() {
+            const consoleInput = document.getElementById('console-input');
+            const consoleFeed = document.getElementById('agent-console');
+            
+            typeText(consoleInput, "Analyze my connections for high-signal infra roles", 50, () => {
+                const val = consoleInput.value;
+                consoleInput.value = '';
+                
+                const userMsg = document.createElement('div');
+                userMsg.className = 't-msg t-user';
+                userMsg.innerText = "> " + val;
+                consoleFeed.appendChild(userMsg);
+                consoleFeed.scrollTop = consoleFeed.scrollHeight;
+
+                setTimeout(() => {
+                    const aiGenerating = document.createElement('div');
+                    aiGenerating.className = 't-msg t-ai';
+                    aiGenerating.style.color = 'var(--text-muted)';
+                    aiGenerating.innerText = "Parsing 431 connections. Mapping graph...";
+                    aiGenerating.id = "temp-gen-1";
+                    consoleFeed.appendChild(aiGenerating);
+                    consoleFeed.scrollTop = consoleFeed.scrollHeight;
+
+                    setTimeout(() => {
+                        document.getElementById('temp-gen-1').remove();
+                        const aiAnalysis = document.createElement('div');
+                        aiAnalysis.className = 't-msg t-ai';
+                        aiAnalysis.innerHTML = `Found 2 mutual connections at Vercel. I have added them to your active Platform Leads monitor. Waiting for manual instructions.`;
+                        consoleFeed.appendChild(aiAnalysis);
+                        consoleFeed.scrollTop = consoleFeed.scrollHeight;
+                    }, 2500);
+                }, 500);
+            });
+        }
+
+        function handleManualConsole(e) {
+            if(e.key === 'Enter') {
+                const input = document.getElementById('console-input');
+                const val = input.value.trim();
+                if(!val) return;
+
+                const consoleFeed = document.getElementById('agent-console');
+                
+                const userMsg = document.createElement('div');
+                userMsg.className = 't-msg t-user';
+                userMsg.innerText = "> " + val;
+                consoleFeed.appendChild(userMsg);
+                
+                input.value = '';
+                consoleFeed.scrollTop = consoleFeed.scrollHeight;
+
+                setTimeout(() => {
+                    const aiGenerating = document.createElement('div');
+                    aiGenerating.className = 't-msg t-ai';
+                    aiGenerating.style.color = 'var(--text-muted)';
+                    aiGenerating.innerText = "Analyzing target's recent posts. Generating plan...";
+                    aiGenerating.id = "temp-gen-2";
+                    consoleFeed.appendChild(aiGenerating);
+                    consoleFeed.scrollTop = consoleFeed.scrollHeight;
+
+                    setTimeout(() => {
+                        document.getElementById('temp-gen-2').remove();
+
+                        const aiAnalysis = document.createElement('div');
+                        aiAnalysis.className = 't-msg t-ai';
+                        aiAnalysis.innerHTML = `Looking at this person's style, you should probably go for an indirect conversation. They recently posted about infrastructure scaling. I am using the 'Collaborative Builder' strategy.`;
+                        consoleFeed.appendChild(aiAnalysis);
+
+                        const aiDraft = document.createElement('div');
+                        aiDraft.className = 'draft-card';
+                        aiDraft.innerHTML = `
+                            <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">Draft Overview</div>
+                            <div style="color: var(--text-main); line-height: 1.5; font-size: 13px;">
+                                "Hey Garry, saw your recent thoughts on scaling bottlenecks. I dealt with a similar hydration issue at my last startup by implementing a decentralized cache. Would love to share the architecture document if you are interested."
+                            </div>
+                            <div style="margin-top: 16px; display: flex; gap: 8px;">
+                                <button onclick="approveDraft(this)" style="background: var(--accent-gold); color: #111; border: none; padding: 6px 16px; border-radius: 4px; font-size: 12px; font-weight: 600; cursor: pointer;">Approve</button>
+                                <button onclick="rejectDraft(this)" style="background: transparent; color: var(--text-muted); border: 1px solid var(--border); padding: 6px 16px; border-radius: 4px; font-size: 12px; cursor: pointer;">Reject / Edit</button>
+                            </div>
+                        `;
+                        consoleFeed.appendChild(aiDraft);
+                        consoleFeed.scrollTop = consoleFeed.scrollHeight;
+                        
+                    }, 2500);
+                }, 500);
+            }
+        }
+
+        // Action Handlers for Draft Card
+        function approveDraft(btn) {
+            const card = btn.parentElement;
+            card.innerHTML = '<span style="color: var(--progress-green); font-size: 12px; font-weight: 600;">✓ Approved for Dispatch</span>';
+            
+            const consoleFeed = document.getElementById('agent-console');
+            
+            const userMsg = document.createElement('div');
+            userMsg.className = 't-msg t-user';
+            userMsg.innerText = "> Action: Approved Draft";
+            consoleFeed.appendChild(userMsg);
+            consoleFeed.scrollTop = consoleFeed.scrollHeight;
+            
+            setTimeout(() => {
+                const aiMsg = document.createElement('div');
+                aiMsg.className = 't-msg t-ai';
+                aiMsg.innerHTML = "Draft approved. Dispatching message via LinkedIn API to Garry Tan... <span style='color: var(--progress-green);'>[Sent]</span>";
+                consoleFeed.appendChild(aiMsg);
+                consoleFeed.scrollTop = consoleFeed.scrollHeight;
+            }, 800);
+        }
+
+        function rejectDraft(btn) {
+            const card = btn.parentElement;
+            card.innerHTML = '<span style="color: var(--text-muted); font-size: 12px;">Draft Rejected. Awaiting new instructions.</span>';
+            
+            const consoleFeed = document.getElementById('agent-console');
+            
+            const userMsg = document.createElement('div');
+            userMsg.className = 't-msg t-user';
+            userMsg.innerText = "> Action: Rejected Draft";
+            consoleFeed.appendChild(userMsg);
+            consoleFeed.scrollTop = consoleFeed.scrollHeight;
+        }
+    </script>
+</body>
+</html>
