@@ -1,52 +1,82 @@
-import { telemetry } from '../lib/telemetry';
-import { prisma } from '@repo/db';
+import type { UserProfile } from "@prisma/client";
+import { allowSyntheticStrategyFallback, oscpStrict } from "@oscp/utils";
+import { telemetry } from "../lib/telemetry";
+import { prisma } from "@oscp/db";
+
+export type StrategyHit = { tactic: string; successRate: number; context: string };
 
 export class VectorStore {
-  async searchSimilarStrategies(opportunityType: string, persona: string, limit = 3) {
-    const span = telemetry.startSpan('pgvector_retrieval_strategies', { opportunityType, persona });
-    
+  async searchSimilarStrategies(
+    opportunityType: string,
+    persona: string,
+    limit = 3,
+  ): Promise<StrategyHit[]> {
+    const span = telemetry.startSpan("pgvector_retrieval_strategies", { opportunityType, persona });
+
     try {
-      // Assuming embeddings table exists and strategy is joined or similar
-      // Since schema is not fully available, falling back to basic text matching if vector isn't set
-      const results = await prisma.strategy.findMany({
+      const results = await prisma.strategyPattern.findMany({
         where: {
           OR: [
-            { opportunityType: { contains: opportunityType } },
-            { targetPersona: { contains: persona } }
-          ]
+            { situation: { contains: opportunityType, mode: "insensitive" } },
+            { tactic: { contains: persona, mode: "insensitive" } },
+            { tags: { hasSome: [opportunityType] } },
+          ],
         },
         take: limit,
-        orderBy: { successRate: 'desc' }
+        orderBy: { createdAt: "desc" },
       });
-      
-      span.end('success', { resultsCount: results.length });
-      return results.length > 0 ? results : [
-        { tactic: 'warm_value_first', successRate: 0.85, context: 'Founder outreach via mutual connection' },
-        { tactic: 'curiosity_warmup', successRate: 0.72, context: 'Cold outreach to active builder' }
-      ];
+
+      span.end("success", { resultsCount: results.length });
+      if (results.length > 0) {
+        return results.map((r) => ({
+          tactic: r.tactic,
+          successRate: 0.8,
+          context: r.situation.slice(0, 200),
+        }));
+      }
+
+      if (allowSyntheticStrategyFallback()) {
+        return [
+          { tactic: "warm_value_first", successRate: 0.85, context: "Founder outreach via mutual connection" },
+          { tactic: "curiosity_warmup", successRate: 0.72, context: "Cold outreach to active builder" },
+        ];
+      }
+
+      return [];
     } catch (e) {
-      span.end('error');
-      // Fallback if db throws due to missing table/migration
-      return [
-        { tactic: 'warm_value_first', successRate: 0.85, context: 'Founder outreach via mutual connection' }
-      ];
+      span.end("error");
+      if (oscpStrict()) {
+        throw e;
+      }
+      if (allowSyntheticStrategyFallback()) {
+        return [{ tactic: "warm_value_first", successRate: 0.85, context: "Founder outreach via mutual connection" }];
+      }
+      return [];
     }
   }
 
-  async searchSimilarProfiles(profileData: any, limit = 1) {
-    const span = telemetry.startSpan('pgvector_semantic_dedupe', { profileName: profileData.name });
-    
+  async searchSimilarProfiles(profileData: { name?: string }, limit = 1): Promise<UserProfile[]> {
+    const span = telemetry.startSpan("pgvector_semantic_dedupe", { profileName: profileData.name });
+
     try {
+      const name = profileData.name?.trim();
+      if (!name) {
+        span.end("success", { foundDuplicates: false });
+        return [];
+      }
       const results = await prisma.userProfile.findMany({
         where: {
-          name: { contains: profileData.name }
+          displayName: { contains: name, mode: "insensitive" },
         },
-        take: limit
+        take: limit,
       });
-      span.end('success', { foundDuplicates: results.length > 0 });
+      span.end("success", { foundDuplicates: results.length > 0 });
       return results;
-    } catch(e) {
-      span.end('error');
+    } catch (e) {
+      span.end("error");
+      if (oscpStrict()) {
+        throw e;
+      }
       return [];
     }
   }

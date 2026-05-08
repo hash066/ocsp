@@ -10,6 +10,11 @@
     "test:e2e": "ts-node --transpile-only src/tests/e2e/workflow.test.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.32.1",
+    "@oscp/db": "workspace:*",
+    "@oscp/queue": "workspace:*",
+    "@oscp/utils": "workspace:*",
+    "@prisma/client": "^6.3.1",
     "bullmq": "^5.1.1",
     "fastify": "^4.26.2",
     "ioredis": "^5.3.2"

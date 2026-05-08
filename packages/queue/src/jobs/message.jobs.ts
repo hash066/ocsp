@@ -1,4 +1,5 @@
-import { Variant } from '@repo/types';
+import type { Variant } from "@oscp/types";
+import { z } from "zod";
 
 export interface PlanCreatedPayload {
   userId: string;
@@ -9,14 +10,29 @@ export interface PlanCreatedPayload {
   targetPostUrl?: string;
 }
 
+export const PlanCreatedPayloadSchema = z.object({
+  userId: z.string(),
+  planId: z.string(),
+  tacticId: z.string(),
+  targetPersona: z.string(),
+  opportunityId: z.string().optional(),
+  targetPostUrl: z.string().optional(),
+});
+
 export interface DraftReadyPayload {
   userId: string;
   draftId: string;
   variants: Variant[];
 }
 
-export interface DraftApprovedPayload {
-  draftId: string;
-  channel: string;
-  recipientId: string;
-}
+export const DraftApprovedPayloadSchema = z.object({
+  draftId: z.string(),
+  channel: z.string(),
+  /** Person id, opaque id, or literal email when channel is email/gmail */
+  recipientId: z.string(),
+  /** Overrides recipient resolution — use when recipientId is not an email */
+  recipientEmail: z.string().email().optional(),
+  subject: z.string().optional(),
+});
+
+export type DraftApprovedPayload = z.infer<typeof DraftApprovedPayloadSchema>;

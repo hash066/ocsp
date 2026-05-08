@@ -6,17 +6,24 @@
   "description": "People graph + imports — scaffold only until wired",
   "scripts": {
     "dev": "tsx watch src/index.ts",
+    "worker": "tsx watch src/workers/connections.worker.ts",
     "build": "tsc",
     "lint": "echo \"no lint\""
   },
   "dependencies": {
+    "@fastify/multipart": "^8.3.1",
     "@oscp/db": "workspace:*",
+    "@oscp/queue": "workspace:*",
     "@oscp/utils": "workspace:*",
+    "bullmq": "^5.34.5",
     "fastify": "^4.29.0",
+    "ioredis": "^5.4.2",
+    "papaparse": "^5.5.2",
     "zod": "^3.24.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
+    "@types/papaparse": "^5.3.16",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3"
   }

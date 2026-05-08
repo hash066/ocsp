@@ -7,6 +7,73 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+/// Onboarding / profile hub (Asset Vault refs + normalized socials + resume meta).
+model UserProfile {
+  userId         String    @id
+  email          String?
+  displayName    String?
+  consentAt      DateTime?
+  socials        Json      @default("{}")
+  resumeMeta     Json      @default("{}")
+  assetVaultRefs Json      @default("[]")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  assets UserAsset[]
+
+  emailConnections EmailProviderConnection[]
+  /// GitHub / LinkedIn OAuth tokens (verified identity + API access scopes).
+  oauthConnections OAuthProviderConnection[]
+}
+
+/// OAuth-connected outbound email (e.g. Gmail send-as-user).
+model EmailProviderConnection {
+  userId       String
+  provider   String   @default("gmail")
+  refreshToken String @db.Text
+  accountEmail String?
+  scopes     String[] @default([])
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  userProfile UserProfile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@id([userId, provider])
+}
+
+/// OAuth-connected social accounts (GitHub, LinkedIn). Gmail remains on EmailProviderConnection.
+model OAuthProviderConnection {
+  userId       String
+  provider     String
+  accessToken  String    @db.Text
+  refreshToken String?   @db.Text
+  expiresAt    DateTime?
+  scopes       String[]  @default([])
+  externalId   String?
+  accountLabel String?
+  metadata     Json      @default("{}")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  userProfile UserProfile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@id([userId, provider])
+}
+
+model UserAsset {
+  id              String      @id @default(cuid())
+  userProfileId   String
+  userProfile     UserProfile @relation(fields: [userProfileId], references: [userId], onDelete: Cascade)
+  type            String
+  label           String?
+  uri             String?
+  techStack       String[]    @default([])
+  metrics         Json?
+  createdAt       DateTime    @default(now())
+
+  @@index([userProfileId])
+}
+
 /// Canonical person (post entity-resolution).
 model Person {
   id        String   @id @default(cuid())
@@ -125,4 +192,39 @@ model OutreachAttempt {
 
   @@index([userId])
   @@index([opportunityId])
+}
+
+/// Message-gen drafts (consumes plan.created → emits draft.ready).
+model Draft {
+  id        String         @id @default(cuid())
+  userId    String
+  planId    String
+  status    String         @default("pending")
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  variants  DraftVariant[]
+}
+
+model DraftVariant {
+  id              String @id @default(cuid())
+  draftId         String
+  draft           Draft  @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  style           String
+  content         String @db.Text
+  rationale       String?
+  sequenceStep    Int    @default(1)
+  confidenceScore Float  @default(0.5)
+}
+
+/// Strategy DB — tactic patterns (ingestion → dedupe + taxonomy).
+model StrategyPattern {
+  id          String   @id @default(cuid())
+  situation   String   @db.Text
+  tactic      String   @db.Text
+  steps       Json     @default("[]")
+  examples    Json     @default("[]")
+  tags        String[] @default([])
+  sourceUrl   String?
+  dedupeKey   String?  @unique
+  createdAt   DateTime @default(now())
 }

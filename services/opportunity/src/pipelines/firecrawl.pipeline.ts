@@ -1,4 +1,4 @@
-import { createLogger } from "@oscp/utils";
+import { createLogger, oscpStrict } from "@oscp/utils";
 
 const log = createLogger("firecrawl");
 
@@ -20,6 +20,11 @@ export class FirecrawlPipeline {
 
   async scrape(url: string): Promise<CrawlResult | null> {
     if (!this.apiKey) {
+      if (oscpStrict()) {
+        throw new Error(
+          "FIRECRAWL_API_KEY is required when OSCP_STRICT is enabled (or NODE_ENV=production).",
+        );
+      }
       log.warn("FIRECRAWL_API_KEY missing — cannot scrape.");
       return null;
     }

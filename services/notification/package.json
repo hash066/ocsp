@@ -6,11 +6,13 @@
   "description": "Notification router + chat/command intake — scaffold only",
   "scripts": {
     "dev": "tsx watch src/index.ts",
+    "worker": "tsx watch src/workers/notify.worker.ts",
     "build": "tsc",
     "lint": "echo \"no lint\""
   },
   "dependencies": {
     "@oscp/db": "workspace:*",
+    "@oscp/queue": "workspace:*",
     "@oscp/utils": "workspace:*",
     "bullmq": "^5.34.5",
     "fastify": "^4.29.0",

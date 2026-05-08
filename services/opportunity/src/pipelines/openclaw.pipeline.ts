@@ -1,6 +1,13 @@
 import type { OpportunityPipelineJob } from "@oscp/queue";
 import { prisma } from "@oscp/db";
-import { childSpan, recordSpanEnd, startTrace } from "@oscp/utils";
+import {
+  assertPipelineDemoAllowed,
+  childSpan,
+  oscpStrict,
+  recordSpanEnd,
+  requireEnvWhenStrict,
+  startTrace,
+} from "@oscp/utils";
 import { ExaSearchPipeline } from "./exa.pipeline.js";
 import { FirecrawlPipeline } from "./firecrawl.pipeline.js";
 import { playwrightFallback } from "./playwright.fallback.js";
@@ -28,6 +35,12 @@ async function withRetries<T>(fn: () => Promise<T>, attempts = 3): Promise<T> {
  */
 export async function runOpportunityPipeline(job: OpportunityPipelineJob) {
   const demo = process.env.PIPELINE_DEMO === "true";
+  if (demo) {
+    assertPipelineDemoAllowed();
+  } else if (oscpStrict()) {
+    requireEnvWhenStrict("EXA_API_KEY");
+    requireEnvWhenStrict("FIRECRAWL_API_KEY");
+  }
 
   const trace = startTrace("opportunity.pipeline", {
     seedQuery: job.seedQuery,

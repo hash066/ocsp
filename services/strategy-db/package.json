@@ -1,0 +1,22 @@
+{
+  "name": "@oscp/strategy-db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "StrategyPattern CRUD HTTP API",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "lint": "echo \"no lint\""
+  },
+  "dependencies": {
+    "@oscp/db": "workspace:*",
+    "fastify": "^4.29.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3"
+  }
+}

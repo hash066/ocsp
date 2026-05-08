@@ -1,4 +1,4 @@
-import { createLogger } from "@oscp/utils";
+import { createLogger, oscpStrict } from "@oscp/utils";
 
 const log = createLogger("exa");
 
@@ -21,6 +21,9 @@ export class ExaSearchPipeline {
 
   async search(seedQuery: string, maxResults: number): Promise<ExaHit[]> {
     if (!this.apiKey) {
+      if (oscpStrict()) {
+        throw new Error("EXA_API_KEY is required when OSCP_STRICT is enabled (or NODE_ENV=production).");
+      }
       log.warn("EXA_API_KEY missing — returning empty result set (configure key for real search).");
       return [];
     }

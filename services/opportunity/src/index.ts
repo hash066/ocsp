@@ -15,9 +15,10 @@ async function main() {
   const connection = new Redis(redisUrl, { maxRetriesPerRequest: null });
 
   const pipelineQueue = new Queue(QUEUES.opportunityPipeline, { connection });
+  const matchedQueue = new Queue(QUEUES.OPPORTUNITY_MATCHED, { connection });
 
   const app = Fastify({ logger: true });
-  await registerOpportunityRoutes(app, pipelineQueue);
+  await registerOpportunityRoutes(app, pipelineQueue, matchedQueue);
 
   const port = Number(process.env.PORT ?? 3010);
   await app.listen({ port, host: "0.0.0.0" });
