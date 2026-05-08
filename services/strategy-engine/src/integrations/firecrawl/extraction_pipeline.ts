@@ -16,7 +16,7 @@ export class ExtractionPipeline {
     // 2. Semantic Dedupe check
     const duplicates = await vectorStore.searchSimilarProfiles(rawData);
     if (duplicates.length > 0) {
-       console.log(`[Dedupe] Extracted profile semantically matches existing profile ID ${duplicates[0].id}`);
+       console.log(`[Dedupe] Extracted profile semantically matches existing profile ID ${duplicates[0].userId}`);
        confidence -= 0.1; // Or merge logic
     }
 

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OSCP — Dashboard</title>
+  <link rel="stylesheet" href="/dashboard.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo">OSCP</span>
+      <span class="tag">Opportunities · Connections · Drafts</span>
+    </div>
+    <div class="user-bar">
+      <label>Your <code>userId</code> (from onboarding JSON)</label>
+      <input id="userId" type="text" placeholder="paste UUID…" autocomplete="off" />
+      <button type="button" id="saveUser">Save</button>
+      <span id="savedHint" class="hint"></span>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button type="button" class="tab active" data-tab="opps">Opportunities</button>
+    <button type="button" class="tab" data-tab="people">Connections</button>
+    <button type="button" class="tab" data-tab="drafts">Drafts</button>
+  </nav>
+
+  <main>
+    <section id="panel-opps" class="panel active">
+      <div class="toolbar">
+        <button type="button" id="reloadOpps">Refresh</button>
+        <label class="chk"><input type="checkbox" id="excludeDemo" checked /> Hide demo fixtures</label>
+        <label class="chk"><input type="checkbox" id="hideErrors" checked /> Hide 404 / noise</label>
+      </div>
+      <p class="lead">Filtered to your onboarding user. Click <strong>Run strategy</strong> to enqueue OpenClaw → <code>plan.created</code> → message-gen drafts.</p>
+      <div id="oppsStatus" class="status"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>URL</th>
+              <th>Updated</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="oppsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="panel-people" class="panel">
+      <p class="lead">Requires <code>pnpm dev:connections</code> running. Shows people imported from LinkedIn CSV/ZIP.</p>
+      <div class="toolbar">
+        <button type="button" id="reloadPeople">Refresh</button>
+      </div>
+      <div id="peopleStatus" class="status"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Headline</th>
+              <th>LinkedIn</th>
+            </tr>
+          </thead>
+          <tbody id="peopleBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="panel-drafts" class="panel">
+      <p class="lead">Drafts generated after strategy runs (message-gen worker). Each draft links to <code>planId</code> (workflow id).</p>
+      <div class="toolbar">
+        <button type="button" id="reloadDrafts">Refresh</button>
+      </div>
+      <div id="draftsStatus" class="status"></div>
+      <div id="draftsList" class="drafts"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    APIs proxied: opportunity · connections · message-gen — configure via <code>OSCP_API_*</code> env vars.
+  </footer>
+
+  <script src="/dashboard.js"></script>
+</body>
+</html>
