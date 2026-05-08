@@ -48,6 +48,23 @@ function setUserId(userId) {
   window.history.replaceState({}, "", u.toString());
 }
 
+function logout() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {}
+  // Drop userId from URL and go back to onboarding.
+  try {
+    const u = new URL(window.location.href);
+    u.searchParams.delete("userId");
+    u.searchParams.delete("connected");
+    u.searchParams.delete("ok");
+    u.searchParams.delete("error");
+    window.location.assign(u.pathname || "/");
+  } catch {
+    window.location.assign("/");
+  }
+}
+
 function toggleTheme() {
   const b = document.body;
   if (b.getAttribute("data-theme") === "light") b.removeAttribute("data-theme");
@@ -587,6 +604,7 @@ function readOAuthToast() {
 
 // Boot
 $("themeBtn").addEventListener("click", toggleTheme);
+$("logoutBtn")?.addEventListener("click", logout);
 $("tourNext").addEventListener("click", nextTourStep);
 $("onboardForm").addEventListener("submit", onboardSubmit);
 $("reloadOpps").addEventListener("click", loadOpps);
