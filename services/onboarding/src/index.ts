@@ -428,6 +428,21 @@ async function main() {
 
     await intentQueue.add("intent.created", payload);
 
+    // --- Programmatic OpenClaw Integration ---
+    try {
+      const { OpenClawClient } = await import("@oscp/utils");
+      const oc = new OpenClawClient();
+      await oc.syncMemory(`user_intent_${userId}`, {
+        userId,
+        intent: rawIntentCombined,
+        timestamp: new Date().toISOString()
+      });
+      await oc.notify(`🦞 New user onboarded: ${userId}. Networking strategy engine is now warming up for intent: "${rawIntentCombined.slice(0, 50)}..."`);
+    } catch {
+      // Background task, don't block onboarding
+    }
+    // ------------------------------------------
+
     const dispatchBase = process.env.OSCP_DISPATCH_URL?.trim() ?? "http://localhost:3050";
     let dashboardUrl = `http://localhost:3060/dashboard?userId=${encodeURIComponent(userId)}`;
     try {

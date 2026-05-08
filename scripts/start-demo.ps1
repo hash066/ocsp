@@ -24,7 +24,8 @@ $ports = @{
     "Strategy Engine"  = 3030
     "Message Dispatch" = 3050
     "Onboarding (UI)"  = 3060
-    "Dashboard"        = 3080
+    "Dashboard"         = 3080
+    "OpenClaw Bridge"   = 3090
 }
 
 $conflicts = @()
@@ -77,4 +78,5 @@ Write-Host "  Strategy Engine   → :3030" -ForegroundColor DarkGray
 Write-Host "  Message Dispatch  → :3050" -ForegroundColor DarkGray
 Write-Host "  Onboarding (UI)   → :3060" -ForegroundColor DarkGray
 Write-Host "  Dashboard         → :3080" -ForegroundColor DarkGray
+Write-Host "  OpenClaw Bridge   → :3090 (Proactive Daemon)" -ForegroundColor DarkGray
 Write-Host "═══════════════════════════════════════════" -ForegroundColor DarkGray

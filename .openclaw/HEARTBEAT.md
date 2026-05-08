@@ -1,5 +1,8 @@
 # YouGet Proactive Networking Agent
 
+> [!NOTE]
+> **Implementation Status:** ACTIVE. This logic is executed programmatically by the `@oscp/openclaw-bridge` service using `node-cron`.
+
 ## Heartbeat Schedule
 
 ### Every morning at 9:00 AM
