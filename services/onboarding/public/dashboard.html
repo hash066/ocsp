@@ -27,6 +27,7 @@
       <button type="button" class="tab active" data-tab="opps">Opportunities</button>
       <button type="button" class="tab" data-tab="people">Connections</button>
       <button type="button" class="tab" data-tab="drafts">Drafts</button>
+      <button type="button" class="tab" data-tab="telemetry">OpenClaw Telemetry</button>
     </nav>
 
     <main>
@@ -94,6 +95,34 @@
         </div>
         <div id="draftsStatus" class="status"></div>
         <div id="draftsList" class="drafts"></div>
+      </section>
+
+      <section id="panel-telemetry" class="panel">
+        <p class="lead">
+          <strong>Actual Token Mapping:</strong> Monitoring LLM consumption and costs across OpenClaw microservices.
+        </p>
+        <div class="toolbar">
+          <button type="button" id="reloadTelemetry">Refresh</button>
+        </div>
+        <div id="telemetryStats" class="stats-grid">
+           <div class="stat">Calls: <span id="telemetryCount">0</span></div>
+           <div class="stat">Tokens: <span id="telemetryTokens">0</span></div>
+           <div class="stat">Est. Cost: <span id="telemetryCost">$0.00</span></div>
+        </div>
+        <div id="telemetryStatus" class="status"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Model</th>
+                <th>Usage</th>
+                <th>Workflow</th>
+              </tr>
+            </thead>
+            <tbody id="telemetryBody"></tbody>
+          </table>
+        </div>
       </section>
     </main>
 

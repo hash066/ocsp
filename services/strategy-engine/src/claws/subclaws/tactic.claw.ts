@@ -1,8 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { oscpStrict, requireEnv } from "@oscp/utils";
+import { oscpStrict, requireEnv, telemetry } from "@oscp/utils";
 import { BaseClaw, SharedContext } from "../../models/context";
 import { vectorStore } from "../../retrieval/vector_store";
-import { telemetry } from "../../lib/telemetry";
 
 export class TacticClaw implements BaseClaw {
   name = "tactic-claw";
@@ -60,6 +59,20 @@ export class TacticClaw implements BaseClaw {
           system: "You are an expert strategy engine mapping contexts to communication tactics.",
           messages: [{ role: "user", content: prompt }],
         });
+
+        // --- ACTUAL TOKEN MAPPING ---
+        void telemetry.recordLlmUsage({
+          userId: context.userProfile.id || "unknown",
+          workflowId: context.workflowId,
+          model: this.anthropicModel,
+          inputTokens: response.usage.input_tokens,
+          outputTokens: response.usage.output_tokens,
+          metadata: {
+            tactic: "strategy_selection",
+            oppId: context.opportunityData.id
+          }
+        });
+        // ---------------------------
 
         const text = (response.content[0] as { text?: string }).text ?? "";
         const match = text.match(/\{[\s\S]*\}/);

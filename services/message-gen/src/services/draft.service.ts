@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Variant } from "@oscp/types";
 import Anthropic from "@anthropic-ai/sdk";
-import { oscpStrict, requireEnv } from "@oscp/utils";
+import { oscpStrict, requireEnv, telemetry } from "@oscp/utils";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -141,6 +141,18 @@ ${ctxBlock}
         system: "You are an expert cold outreach generator. Return only JSON.",
         messages: [{ role: "user", content: makePrompt(channel) }],
       });
+
+      // --- ACTUAL TOKEN MAPPING ---
+      void telemetry.recordLlmUsage({
+        userId: (context.userId as string) || "unknown",
+        workflowId: (context.workflowId as string) || "draft-gen",
+        model: this.anthropicModel,
+        inputTokens: response.usage.input_tokens,
+        outputTokens: response.usage.output_tokens,
+        metadata: { channel, task: "draft_generation" }
+      });
+      // ---------------------------
+
       const text = (response.content[0] as { text?: string }).text ?? "";
       const parsed = extractJsonArray(text) as Variant[];
       return (Array.isArray(parsed) ? parsed : []).map((v) => ({

@@ -242,14 +242,36 @@ async function main() {
     },
   );
 
-  app.get("/api/people", async (request, reply) => {
-    const qs = new URLSearchParams(request.query as Record<string, string>).toString();
-    const url = `${apiConnections()}/connections/people${qs ? `?${qs}` : ""}`;
-    const res = await fetch(url);
-    reply.code(res.status);
-    const ct = res.headers.get("content-type");
-    if (ct) reply.header("content-type", ct);
     return reply.send(await res.text());
+  });
+
+  app.get("/api/telemetry", async (request, reply) => {
+    const userId = (request.query as any).userId;
+    if (!userId) return reply.code(400).send({ error: "userId required" });
+
+    const usage = await prisma.llmUsage.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      take: 20
+    });
+
+    const stats = await prisma.llmUsage.aggregate({
+      where: { userId },
+      _sum: {
+        totalTokens: true,
+        cost: true
+      },
+      _count: true
+    });
+
+    return reply.send({
+      usage,
+      summary: {
+        totalTokens: stats._sum.totalTokens || 0,
+        totalCost: stats._sum.cost || 0,
+        totalCalls: stats._count || 0
+      }
+    });
   });
 
   app.get<{ Params: { userId: string } }>("/api/drafts/:userId", async (request, reply) => {

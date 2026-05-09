@@ -232,3 +232,20 @@ model StrategyPattern {
   dedupeKey   String?  @unique
   createdAt   DateTime @default(now())
 }
+
+/// Token Mapping: Actual tracking for OpenClaw telemetry.
+model LlmUsage {
+  id           String   @id @default(cuid())
+  userId       String
+  workflowId   String?
+  model        String
+  inputTokens  Int
+  outputTokens Int
+  totalTokens  Int
+  cost         Float?
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+  @@index([workflowId])
+}

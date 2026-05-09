@@ -280,6 +280,44 @@ async function approveAndSend(draftId, style) {
 $("reloadOpps").addEventListener("click", loadOpps);
 $("reloadPeople").addEventListener("click", loadPeople);
 $("reloadDrafts").addEventListener("click", loadDrafts);
+$("reloadTelemetry")?.addEventListener("click", loadTelemetry);
+
+async function loadTelemetry() {
+  const uid = getUserId();
+  if (!uid) {
+    setStatus("telemetryStatus", "Set userId first.", "err");
+    $("telemetryBody").innerHTML = "";
+    return;
+  }
+  setStatus("telemetryStatus", "Loading usage data…", "");
+  try {
+    const res = await fetch("/api/telemetry?userId=" + encodeURIComponent(uid));
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Failed to load telemetry");
+
+    const { usage, summary } = data;
+    $("telemetryCount").textContent = summary.totalCalls;
+    $("telemetryTokens").textContent = summary.totalTokens.toLocaleString();
+    $("telemetryCost").textContent = "$" + summary.totalCost.toFixed(4);
+
+    setStatus("telemetryStatus", "Last updated: " + new Date().toLocaleTimeString(), "ok");
+    
+    $("telemetryBody").innerHTML = usage.map(u => {
+      const time = new Date(u.createdAt).toLocaleTimeString();
+      const usageStr = `${u.inputTokens}in / ${u.outputTokens}out`;
+      return `
+        <tr>
+          <td>${time}</td>
+          <td><code>${u.model}</code></td>
+          <td>${usageStr}</td>
+          <td><small>${u.workflowId || '—'}</small></td>
+        </tr>
+      `;
+    }).join("");
+  } catch (e) {
+    setStatus("telemetryStatus", String(e.message), "err");
+  }
+}
 
 function bootFromUrl() {
   try {
@@ -299,4 +337,5 @@ readToastFromUrl();
 loadOpps();
 loadPeople();
 loadDrafts();
+loadTelemetry();
 
